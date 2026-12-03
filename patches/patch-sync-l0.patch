@@ -221,7 +221,7 @@ index 9d3fbd2..be17541 100644
 +                Assert.Contains("FAILED", result.Output);
 +                Assert.False(File.Exists(githubEnv));
 +                Assert.False(File.Exists(githubPath));
-+                Assert.False(Directory.Exists(Path.Combine(temp, "dotnet-riscv64-10.0.115")));
++                Assert.False(Directory.Exists(Path.Combine(temp, "dotnet-riscv64-cross-10.0.115")));
 +            }
 +            finally
 +            {

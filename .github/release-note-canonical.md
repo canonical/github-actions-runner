@@ -77,18 +77,27 @@ stale; when RISC-V is enabled, CI requires the patch to apply.
 
 ### Enable CI and releases
 
-CI and releases do not schedule RISC-V builds by default. Once a native
-Ubuntu 24.04 RISC-V builder with the self-hosted labels `noble`, `generic` and
-`riscv64` is available, refresh and check both RISC-V patches against the
-current main source and latest upstream release before setting the repository
-variable `ENABLE_RISCV64_BUILDS` to `true`. Patch synchronization skips RISC-V
+CI and releases do not schedule RISC-V builds by default. Refresh and check
+both RISC-V patches against the current main source and latest upstream release
+before setting the repository variable `ENABLE_RISCV64_BUILDS` to `true`.
+
+Until native RISC-V runners are available, CI and releases cross-build the
+RISC-V package on the x64 builder: the official x64 .NET SDK plus the community
+SDK's riscv64 runtime packs, both checksum-pinned. The RISC-V L0 tests are
+skipped, because running them would require emulation. Instead, the package is
+smoke-tested under qemu-user, and CI fails if any bundled ELF file is not
+RISC-V. Once a native Ubuntu 24.04 RISC-V builder is available, switch the
+`linux-riscv64` matrix entry back to it; the RISC-V L0 steps run again
+automatically on a RISC-V runner.
+
+Patch synchronization skips RISC-V
 while disabled and uses each RISC-V patch's own source marker when enabled.
 Enabling the variable does not itself refresh stale patches; update the pinned
 Node checksum when porting to a new Node version. The RISC-V patches set
 `NODE24_VERSION` to at least 24.23.0, because Node 24.22.x crashes in V8's
-Sparkplug JIT on riscv64; do not lower it to match upstream. Enabled releases run the
-RISC-V L0 tests and package smoke test, then publish the archive and its
-SHA-256 checksum.
+Sparkplug JIT on riscv64; do not lower it to match upstream. Enabled releases
+run the RISC-V package checks, then publish the archive and its SHA-256
+checksum.
 
 Configure RISC-V runners with `--disableupdate` and maintain timely upgrades
 from this repository's releases; GitHub's official runner download service

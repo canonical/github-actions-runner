@@ -44,7 +44,11 @@ jobs:
           runs_on: s390x
           patch_tag: s390x
 
-    runs-on: [ self-hosted, noble, generic, "${{ matrix.runs_on || 'riscv64' }}" ]
+        # Temporary until native RISC-V runners are available: cross-build on x64.
+        - runtime: linux-riscv64
+          runs_on: amd64
+
+    runs-on: [ self-hosted, noble, generic, "${{ matrix.runs_on }}" ]
     steps:
     - uses: actions/checkout@v7
 
@@ -52,23 +56,40 @@ jobs:
       if: matrix.runtime != 'linux-riscv64'
       run: sudo apt-get update && sudo apt-get install -y dotnet-sdk-8.0
 
-    - name: Install community RISC-V DotNet SDK
+    # Temporary until native RISC-V runners are available: linux-riscv64 is
+    # cross-built on x64 because no RISC-V builder exists yet. The RISC-V L0
+    # tests are skipped, since running them would require emulation; the
+    # package is smoke-tested under qemu-user instead.
+    - name: Install RISC-V cross-build DotNet SDK
       if: matrix.runtime == 'linux-riscv64'
       run: |
         # riscv64-dotnet-setup:start
         set -euo pipefail
 
+        # The official x64 SDK builds for linux-riscv64 once it has the community
+        # riscv64 runtime packs. Those packs are symlinks into the community SDK's
+        # shared/ and host/ directories, so copy them dereferenced: copying the
+        # links would package the x64 runtime instead.
         version=10.0.115
-        sha256=f06bcd3f7cff2781711150ae817190ce67d630b075be0b0aedeb021049c8a0d4
-        archive="${RUNNER_TEMP:?}/dotnet-sdk-${version}-linux-riscv64.tar.gz"
-        sdk_dir="${RUNNER_TEMP}/dotnet-riscv64-${version}"
+        x64_sha256=a2c56c69422f28995196290c068d0e670206f7f873cd0079500774bae8ce3ea4
+        riscv64_sha256=f06bcd3f7cff2781711150ae817190ce67d630b075be0b0aedeb021049c8a0d4
+        x64_archive="${RUNNER_TEMP:?}/dotnet-sdk-${version}-linux-x64.tar.gz"
+        riscv64_archive="${RUNNER_TEMP}/dotnet-sdk-${version}-linux-riscv64.tar.gz"
+        sdk_dir="${RUNNER_TEMP}/dotnet-riscv64-cross-${version}"
+        riscv64_sdk_dir="${RUNNER_TEMP}/dotnet-riscv64-community-${version}"
 
-        curl -fsSL --retry 3 -o "$archive" \
+        curl -fsSL --retry 3 --connect-timeout 30 --max-time 600 -o "$x64_archive" \
+          "https://builds.dotnet.microsoft.com/dotnet/Sdk/${version}/dotnet-sdk-${version}-linux-x64.tar.gz"
+        curl -fsSL --retry 3 --connect-timeout 30 --max-time 600 -o "$riscv64_archive" \
           "https://github.com/filipnavara/dotnet-riscv/releases/download/${version}/dotnet-sdk-${version}-linux-riscv64.tar.gz"
-        printf '%s  %s\n' "$sha256" "$archive" | sha256sum --check
-        mkdir -p "$sdk_dir"
-        tar -xzf "$archive" -C "$sdk_dir"
-        rm "$archive"
+        printf '%s  %s\n' "$x64_sha256" "$x64_archive" "$riscv64_sha256" "$riscv64_archive" | sha256sum --check
+        mkdir -p "$sdk_dir" "$riscv64_sdk_dir"
+        tar -xzf "$x64_archive" -C "$sdk_dir"
+        tar -xzf "$riscv64_archive" -C "$riscv64_sdk_dir"
+        for pack in Microsoft.NETCore.App.Runtime Microsoft.NETCore.App.Host Microsoft.AspNetCore.App.Runtime; do
+          cp -rL "$riscv64_sdk_dir/packs/${pack}.linux-riscv64" "$sdk_dir/packs/"
+        done
+        rm -rf "$riscv64_sdk_dir" "$x64_archive" "$riscv64_archive"
 
         "$sdk_dir/dotnet" --version
         echo "$sdk_dir" >> "${GITHUB_PATH:?}"
@@ -104,6 +125,21 @@ jobs:
         ./dev.sh layout Release ${{ matrix.runtime }}
       working-directory: src
 
+    # Temporary until native RISC-V runners are available: lets the x64 builder
+    # run the riscv64 Node and runner binaries for the steps below. Invariant
+    # globalization avoids needing a riscv64 libicu on the host.
+    - name: Set up RISC-V user-mode emulation
+      if: matrix.runtime == 'linux-riscv64'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y qemu-user qemu-user-binfmt libc6-riscv64-cross libstdc++6-riscv64-cross
+        if [[ ! -e /proc/sys/fs/binfmt_misc/qemu-riscv64 ]]; then
+          echo "::error::No binfmt_misc handler for riscv64; cannot run the cross-built package."
+          exit 1
+        fi
+        echo "QEMU_LD_PREFIX=/usr/riscv64-linux-gnu" >> "$GITHUB_ENV"
+        echo "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1" >> "$GITHUB_ENV"
+
     # Fork-only: see .github/scripts/strip-bundled-npm.sh.
     - name: Strip bundled npm and corepack
       run: |
@@ -114,7 +150,7 @@ jobs:
         .github/scripts/strip-bundled-npm.sh _layout ${{ matrix.runtime }}
 
     - name: Apply workflow test patch
-      if: matrix.runtime == 'linux-x64' || matrix.runtime == 'linux-riscv64'
+      if: matrix.runtime == 'linux-x64' || (matrix.runtime == 'linux-riscv64' && runner.arch == 'RISCV64')
       env:
         ENABLE_RISCV64_BUILDS: ${{ vars.ENABLE_RISCV64_BUILDS }}
       run: |
@@ -143,7 +179,9 @@ jobs:
         # 2026/11/25 - ProcessExtensionL0.SuccessReadProcessEnv may be flaky; retrigger this job once before investigating a failure.
         ./dev.sh test
       working-directory: src
-      if: matrix.runtime == 'linux-x64' || matrix.runtime == 'linux-riscv64'
+      # linux-riscv64 runs L0 only on a native RISC-V runner; the temporary x64
+      # cross-build skips it (see the SDK setup step).
+      if: matrix.runtime == 'linux-x64' || (matrix.runtime == 'linux-riscv64' && runner.arch == 'RISCV64')
 
 
     # L0 uses DEBUG-only test hooks; keep Release layout/package validation separate.
@@ -181,6 +219,27 @@ jobs:
         test ! -e package_test/externals/node20
         test ! -e package_test/externals/node22
         test "$(package_test/externals/node24/bin/node --version)" = "v$NODE24_VERSION"
+      working-directory: src
+
+    # Temporary until native RISC-V runners are available.
+    - name: Test package (RISC-V cross-build)
+      if: github.event_name != 'pull_request' && matrix.runtime == 'linux-riscv64'
+      run: |
+        # A cross-build can silently bundle x64 libraries (see the SDK setup step),
+        # so require every ELF file in the package to target RISC-V (e_machine 243).
+        bad=0
+        while IFS= read -r -d '' file; do
+          [[ "$(od -An -tx1 -N4 "$file" | tr -d ' \n')" == 7f454c46 ]] || continue
+          machine=$(od -An -tu2 -j18 -N2 "$file" | tr -d ' ')
+          if [[ "$machine" != 243 ]]; then
+            echo "::error::$file is not a RISC-V ELF (e_machine $machine)"
+            bad=1
+          fi
+        done < <(find package_test -type f -print0)
+        test "$bad" -eq 0
+        # `node --version` exits before V8's JIT tiers up; a hot loop exercises it
+        # (Node 24.22.x crashed here on riscv64).
+        package_test/externals/node24/bin/node -e 'let s=0; for (let i=0; i<5e6; i++) s+=i; if (s !== 12499997500000) process.exit(1)'
       working-directory: src
 
     # linux-arm produces armv7l (32-bit) binaries that cannot execute on the
