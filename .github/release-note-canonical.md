@@ -81,9 +81,9 @@ CI and releases do not schedule RISC-V builds by default. Refresh and check
 both RISC-V patches against the current main source and latest upstream release
 before setting the repository variable `ENABLE_RISCV64_BUILDS` to `true`.
 
-Until native RISC-V runners are available, CI and releases cross-build the
-RISC-V package on the x64 builder: the official x64 .NET SDK plus the community
-SDK's riscv64 runtime packs, both checksum-pinned. The RISC-V L0 tests are
+Until native RISC-V runners are available (as of 2026-12-03), CI and releases
+cross-build the RISC-V package on the x64 builder: the official x64 .NET SDK
+plus the community SDK's riscv64 runtime packs, both checksum-pinned. The RISC-V L0 tests are
 skipped, because running them would require emulation. Instead, the package is
 smoke-tested under qemu-user, and CI fails if any bundled ELF file is not
 RISC-V. Once a native Ubuntu 24.04 RISC-V builder is available, change the

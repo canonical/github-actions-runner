@@ -82,7 +82,7 @@ jobs:
           patch_tag: arm
 
     # linux-riscv64 has no include entry: an unmatched include would add the job
-    # even when RISC-V builds are disabled. Temporary until native RISC-V runners
+    # even when RISC-V builds are disabled. Temporary (added 2026-12-03) until native RISC-V runners
     # are available: it falls back to the x64 builder for a cross-build.
     runs-on: [ self-hosted, noble, generic, "${{ matrix.runs_on || 'amd64' }}" ]
     steps:
@@ -92,7 +92,7 @@ jobs:
       if: matrix.runtime != 'linux-riscv64'
       run: sudo apt-get update && sudo apt-get install -y dotnet-sdk-8.0
 
-    # Temporary until native RISC-V runners are available: linux-riscv64 is
+    # Temporary (added 2026-12-03) until native RISC-V runners are available: linux-riscv64 is
     # cross-built on x64 because no RISC-V builder exists yet. The RISC-V L0
     # tests are skipped, since running them would require emulation; the
     # package is smoke-tested under qemu-user instead.
@@ -161,7 +161,7 @@ jobs:
         ./dev.sh layout Release ${{ matrix.runtime }}
       working-directory: src
 
-    # Temporary until native RISC-V runners are available: lets the x64 builder
+    # Temporary (added 2026-12-03) until native RISC-V runners are available: lets the x64 builder
     # run the riscv64 Node and runner binaries for the steps below. Invariant
     # globalization avoids needing a riscv64 libicu on the host.
     - name: Set up RISC-V user-mode emulation
@@ -213,7 +213,7 @@ jobs:
         ./package_test/config.sh --version
       working-directory: src
 
-    # Temporary until native RISC-V runners are available.
+    # Temporary (added 2026-12-03) until native RISC-V runners are available.
     - name: Test package (RISC-V cross-build)
       if: github.event_name != 'pull_request' && matrix.runtime == 'linux-riscv64'
       run: |
