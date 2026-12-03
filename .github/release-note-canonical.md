@@ -25,6 +25,10 @@ Package validation now checks that published bundles contain the expected Node r
 
 ## Linux RISC-V 64 runner (experimental)
 
+**The RISC-V package is experimental and provided as is, without any guarantee
+that it works. It is best-effort and may lag behind or be dropped from a release
+if its build breaks. Do not rely on it for production workloads.**
+
 The RISC-V runner is an unofficial build using the community
 [.NET 10 SDK](https://github.com/filipnavara/dotnet-riscv) and
 [Node.js RISC-V builds](https://unofficial-builds.nodejs.org/). Neither is an

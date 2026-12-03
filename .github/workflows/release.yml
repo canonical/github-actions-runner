@@ -336,7 +336,7 @@ jobs:
           releaseNote = releaseNote.replace(/<LINUX_S390X_SHA>/g, '${{needs.build.outputs.linux-s390x-sha}}')
           releaseNote = releaseNote.replace(/<LINUX_ARM_SHA>/g, '${{needs.build.outputs.linux-arm-sha}}')
           if ('${{ needs.build.outputs.riscv64-enabled }}' === 'true') {
-            releaseNote += `\n\n## Linux RISC-V 64\n\nAsset: \`actions-runner-linux-riscv64-${runnerVersion}.tar.gz\`\n\nSHA-256: \`${{ needs.build.outputs.linux-riscv64-sha }}\`\n`
+            releaseNote += `\n\n## Linux RISC-V 64 (experimental, no guarantee it works)\n\nAsset: \`actions-runner-linux-riscv64-${runnerVersion}.tar.gz\`\n\nSHA-256: \`${{ needs.build.outputs.linux-riscv64-sha }}\`\n`
           }
           console.log(releaseNote)
           core.setOutput('version', runnerVersion);
