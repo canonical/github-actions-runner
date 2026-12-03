@@ -86,8 +86,8 @@ RISC-V package on the x64 builder: the official x64 .NET SDK plus the community
 SDK's riscv64 runtime packs, both checksum-pinned. The RISC-V L0 tests are
 skipped, because running them would require emulation. Instead, the package is
 smoke-tested under qemu-user, and CI fails if any bundled ELF file is not
-RISC-V. Once a native Ubuntu 24.04 RISC-V builder is available, switch the
-`linux-riscv64` matrix entry back to it; the RISC-V L0 steps run again
+RISC-V. Once a native Ubuntu 24.04 RISC-V builder is available, change the
+`linux-riscv64` build host in `runs-on` to it; the RISC-V L0 steps run again
 automatically on a RISC-V runner.
 
 Patch synchronization skips RISC-V

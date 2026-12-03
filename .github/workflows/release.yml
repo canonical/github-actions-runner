@@ -67,10 +67,6 @@ jobs:
           runs_on: s390x
           patch_tag: s390x
 
-        # Temporary until native RISC-V runners are available: cross-build on x64.
-        - runtime: linux-riscv64
-          runs_on: amd64
-
         - runtime: linux-ppc64le
           runs_on: ppc64le
           patch_tag: ppc64le
@@ -85,7 +81,10 @@ jobs:
           runs_on: arm64
           patch_tag: arm
 
-    runs-on: [ self-hosted, noble, generic, "${{ matrix.runs_on }}" ]
+    # linux-riscv64 has no include entry: an unmatched include would add the job
+    # even when RISC-V builds are disabled. Temporary until native RISC-V runners
+    # are available: it falls back to the x64 builder for a cross-build.
+    runs-on: [ self-hosted, noble, generic, "${{ matrix.runs_on || 'amd64' }}" ]
     steps:
     - uses: actions/checkout@v7
 
