@@ -84,7 +84,9 @@ current main source and latest upstream release before setting the repository
 variable `ENABLE_RISCV64_BUILDS` to `true`. Patch synchronization skips RISC-V
 while disabled and uses each RISC-V patch's own source marker when enabled.
 Enabling the variable does not itself refresh stale patches; update the pinned
-Node checksum when porting to a new Node version. Enabled releases run the
+Node checksum when porting to a new Node version. The RISC-V patches set
+`NODE24_VERSION` to at least 24.23.0, because Node 24.22.x crashes in V8's
+Sparkplug JIT on riscv64; do not lower it to match upstream. Enabled releases run the
 RISC-V L0 tests and package smoke test, then publish the archive and its
 SHA-256 checksum.
 

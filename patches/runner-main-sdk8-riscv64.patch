@@ -14,17 +14,21 @@ index 5613d3c..726735c 100644
    <!-- Set TRACE/DEBUG vars -->
    <PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
-index ccb4e7c..e611d45 100755
+index ccb4e7c..af85bc1 100755
 --- a/src/Misc/externals.sh
 +++ b/src/Misc/externals.sh
-@@ -4,6 +4,7 @@ PRECACHE=$2
+@@ -4,9 +4,10 @@ PRECACHE=$2
  
  NODE_URL=https://nodejs.org/dist
  NODE_ALPINE_URL=https://github.com/actions/alpine_nodejs/releases/download
 +NODE_UNOFFICIAL_URL=https://unofficial-builds.nodejs.org/download/release
  # When you update Node versions you must also create a new release of alpine_nodejs at that updated version.
  # Follow the instructions here: https://github.com/actions/alpine_nodejs?tab=readme-ov-file#getting-started
- NODE24_VERSION="24.22.3"
+-NODE24_VERSION="24.22.3"
++NODE24_VERSION="24.23.0"
+ 
+ get_abs_path() {
+   # exploits the fact that pwd will print abs path when no args
 @@ -29,10 +30,19 @@ function checkRC() {
      fi
  }
@@ -76,7 +80,7 @@ index ccb4e7c..e611d45 100755
  fi
 +
 +if [[ "$PACKAGERUNTIME" == "linux-riscv64" ]]; then
-+    acquireExternalTool "$NODE_UNOFFICIAL_URL/v${NODE24_VERSION}/node-v${NODE24_VERSION}-linux-riscv64.tar.gz" node24 fix_nested_dir f4df5216d9710686c07d8cc0c1c5700e2e9974d8050154627b99958569157115
++    acquireExternalTool "$NODE_UNOFFICIAL_URL/v${NODE24_VERSION}/node-v${NODE24_VERSION}-linux-riscv64.tar.gz" node24 fix_nested_dir 832252bca22aa10bc88fe7ceebf67ae6c40aa206dbcbca78d107c9ef5bae6c42
 +fi
 diff --git a/src/Runner.Common/Constants.cs b/src/Runner.Common/Constants.cs
 index 4d48cc3..f1cada2 100644
