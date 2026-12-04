@@ -15,6 +15,8 @@ jobs:
   check:
     if: startsWith(github.ref, 'refs/heads/releases/') || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      riscv64-enabled: ${{ vars.ENABLE_RISCV64_BUILDS == 'true' }}
     steps:
     - uses: actions/checkout@v7
 
@@ -55,9 +57,11 @@ jobs:
       linux-s390x-sha: ${{ steps.sha.outputs.linux-s390x-sha256 }}
       linux-ppc64le-sha: ${{ steps.sha.outputs.linux-ppc64le-sha256 }}
       linux-arm-sha: ${{ steps.sha.outputs.linux-arm-sha256 }}
+      linux-riscv64-sha: ${{ steps.sha.outputs.linux-riscv64-sha256 }}
+      riscv64-enabled: ${{ needs.check.outputs.riscv64-enabled }}
     strategy:
       matrix:
-        runtime: [ linux-s390x, linux-ppc64le, linux-x64, linux-arm64, linux-arm ]
+        runtime: ${{ fromJSON(needs.check.outputs.riscv64-enabled == 'true' && '["linux-s390x","linux-ppc64le","linux-x64","linux-arm64","linux-arm","linux-riscv64"]' || '["linux-s390x","linux-ppc64le","linux-x64","linux-arm64","linux-arm"]') }}
         include:
         - runtime: linux-s390x
           runs_on: s390x
@@ -77,19 +81,68 @@ jobs:
           runs_on: arm64
           patch_tag: arm
 
-    runs-on: [ self-hosted, noble, generic, "${{ matrix.runs_on }}" ]
+    # linux-riscv64 has no include entry: an unmatched include would add the job
+    # even when RISC-V builds are disabled. Temporary (added 2026-12-03) until native RISC-V runners
+    # are available: it falls back to the x64 builder for a cross-build.
+    runs-on: [ self-hosted, noble, generic, "${{ matrix.runs_on || 'amd64' }}" ]
     steps:
     - uses: actions/checkout@v7
 
     - name: Install DotNet SDK
+      if: matrix.runtime != 'linux-riscv64'
       run: sudo apt-get update && sudo apt-get install -y dotnet-sdk-8.0
 
-    - name: Apply patches
-      if: matrix.runtime == 'linux-s390x' || matrix.runtime == 'linux-ppc64le' || matrix.runtime == 'linux-arm'
+    # Temporary (added 2026-12-03) until native RISC-V runners are available: linux-riscv64 is
+    # cross-built on x64 because no RISC-V builder exists yet. The RISC-V L0
+    # tests are skipped, since running them would require emulation; the
+    # package is smoke-tested under qemu-user instead.
+    - name: Install RISC-V cross-build DotNet SDK
+      if: matrix.runtime == 'linux-riscv64'
       run: |
-        git apply patches/runner-sdk8-${{ matrix.patch_tag }}.patch
+        # riscv64-dotnet-setup:start
+        set -euo pipefail
+
+        # The official x64 SDK builds for linux-riscv64 once it has the community
+        # riscv64 runtime packs. Those packs are symlinks into the community SDK's
+        # shared/ and host/ directories, so copy them dereferenced: copying the
+        # links would package the x64 runtime instead.
+        version=10.0.115
+        x64_sha256=a2c56c69422f28995196290c068d0e670206f7f873cd0079500774bae8ce3ea4
+        riscv64_sha256=f06bcd3f7cff2781711150ae817190ce67d630b075be0b0aedeb021049c8a0d4
+        x64_archive="${RUNNER_TEMP:?}/dotnet-sdk-${version}-linux-x64.tar.gz"
+        riscv64_archive="${RUNNER_TEMP}/dotnet-sdk-${version}-linux-riscv64.tar.gz"
+        sdk_dir="${RUNNER_TEMP}/dotnet-riscv64-cross-${version}"
+        riscv64_sdk_dir="${RUNNER_TEMP}/dotnet-riscv64-community-${version}"
+
+        curl -fsSL --retry 3 --connect-timeout 30 --max-time 600 -o "$x64_archive" \
+          "https://builds.dotnet.microsoft.com/dotnet/Sdk/${version}/dotnet-sdk-${version}-linux-x64.tar.gz"
+        curl -fsSL --retry 3 --connect-timeout 30 --max-time 600 -o "$riscv64_archive" \
+          "https://github.com/filipnavara/dotnet-riscv/releases/download/${version}/dotnet-sdk-${version}-linux-riscv64.tar.gz"
+        printf '%s  %s\n' "$x64_sha256" "$x64_archive" "$riscv64_sha256" "$riscv64_archive" | sha256sum --check
+        mkdir -p "$sdk_dir" "$riscv64_sdk_dir"
+        tar -xzf "$x64_archive" -C "$sdk_dir"
+        tar -xzf "$riscv64_archive" -C "$riscv64_sdk_dir"
+        for pack in Microsoft.NETCore.App.Runtime Microsoft.NETCore.App.Host Microsoft.AspNetCore.App.Runtime; do
+          cp -rL "$riscv64_sdk_dir/packs/${pack}.linux-riscv64" "$sdk_dir/packs/"
+        done
+        rm -rf "$riscv64_sdk_dir" "$x64_archive" "$riscv64_archive"
+
+        "$sdk_dir/dotnet" --version
+        echo "$sdk_dir" >> "${GITHUB_PATH:?}"
+        echo "DOTNET_ROOT=$sdk_dir" >> "${GITHUB_ENV:?}"
+        # riscv64-dotnet-setup:end
+
+    - name: Apply patches
+      if: matrix.runtime == 'linux-s390x' || matrix.runtime == 'linux-ppc64le' || matrix.runtime == 'linux-arm' || matrix.runtime == 'linux-riscv64'
+      run: |
+        if [[ "${{ matrix.runtime }}" == "linux-riscv64" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+          git apply patches/runner-main-sdk8-riscv64.patch
+        else
+          git apply patches/runner-sdk8-${{ matrix.patch_tag || 'riscv64' }}.patch
+        fi
 
     - name: Update DotNet required version pin
+      if: matrix.runtime != 'linux-riscv64'
       run: |
         current_version=$( cat src/global.json | jq -r '.sdk.version' )
         if [ "${{ matrix.runtime }}" = "linux-arm" ]; then
@@ -108,9 +161,42 @@ jobs:
         ./dev.sh layout Release ${{ matrix.runtime }}
       working-directory: src
 
+    # Temporary (added 2026-12-03) until native RISC-V runners are available: lets the x64 builder
+    # run the riscv64 Node and runner binaries for the steps below. Invariant
+    # globalization avoids needing a riscv64 libicu on the host.
+    - name: Set up RISC-V user-mode emulation
+      if: matrix.runtime == 'linux-riscv64'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y qemu-user qemu-user-binfmt libc6-riscv64-cross libstdc++6-riscv64-cross
+        if [[ ! -e /proc/sys/fs/binfmt_misc/qemu-riscv64 ]]; then
+          echo "::error::No binfmt_misc handler for riscv64; cannot run the cross-built package."
+          exit 1
+        fi
+        echo "QEMU_LD_PREFIX=/usr/riscv64-linux-gnu" >> "$GITHUB_ENV"
+        echo "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1" >> "$GITHUB_ENV"
+
     # Fork-only: see .github/scripts/strip-bundled-npm.sh.
     - name: Strip bundled npm and corepack
-      run: .github/scripts/strip-bundled-npm.sh _layout ${{ matrix.runtime }}
+      run: |
+        if [[ "${{ matrix.runtime }}" == "linux-riscv64" ]] && compgen -G '_layout/externals/node20*' > /dev/null; then
+          echo "::error::RISC-V runner must not bundle Node 20."
+          exit 1
+        fi
+        .github/scripts/strip-bundled-npm.sh _layout ${{ matrix.runtime }}
+
+    # Runs only on a native RISC-V runner; the temporary x64 cross-build skips
+    # L0 (see the SDK setup step).
+    - name: Apply workflow test patch
+      if: matrix.runtime == 'linux-riscv64' && runner.arch == 'RISCV64'
+      run: git apply patches/patch-sync-l0.patch
+
+    - name: RISC-V L0
+      if: matrix.runtime == 'linux-riscv64' && runner.arch == 'RISCV64'
+      working-directory: src
+      run: |
+        unset ACTIONS_RUNNER_HOOK_JOB_STARTED ACTIONS_RUNNER_HOOK_JOB_COMPLETED
+        ./dev.sh test
 
     # Create runner package tar.gz/zip
     - name: Package Release
@@ -125,6 +211,27 @@ jobs:
         mkdir package_test
         tar -xvzf ../_package/*.tar.gz -C package_test
         ./package_test/config.sh --version
+      working-directory: src
+
+    # Temporary (added 2026-12-03) until native RISC-V runners are available.
+    - name: Test package (RISC-V cross-build)
+      if: github.event_name != 'pull_request' && matrix.runtime == 'linux-riscv64'
+      run: |
+        # A cross-build can silently bundle x64 libraries (see the SDK setup step),
+        # so require every ELF file in the package to target RISC-V (e_machine 243).
+        bad=0
+        while IFS= read -r -d '' file; do
+          [[ "$(od -An -tx1 -N4 "$file" | tr -d ' \n')" == 7f454c46 ]] || continue
+          machine=$(od -An -tu2 -j18 -N2 "$file" | tr -d ' ')
+          if [[ "$machine" != 243 ]]; then
+            echo "::error::$file is not a RISC-V ELF (e_machine $machine)"
+            bad=1
+          fi
+        done < <(find package_test -type f -print0)
+        test "$bad" -eq 0
+        # `node --version` exits before V8's JIT tiers up; a hot loop exercises it
+        # (Node 24.22.x crashed here on riscv64).
+        package_test/externals/node24/bin/node -e 'let s=0; for (let i=0; i<5e6; i++) s+=i; if (s !== 12499997500000) process.exit(1)'
       working-directory: src
 
     # linux-arm produces armv7l (32-bit) binaries that cannot execute on the
@@ -203,6 +310,13 @@ jobs:
         name: runner-packages-linux-arm
         path: ./
 
+    - name: Download Artifact (linux-riscv64)
+      if: needs.build.outputs.riscv64-enabled == 'true'
+      uses: actions/download-artifact@v4
+      with:
+        name: runner-packages-linux-riscv64
+        path: ./
+
     # Create ReleaseNote file
     - name: Create ReleaseNote
       id: releaseNote
@@ -221,6 +335,9 @@ jobs:
           releaseNote = releaseNote.replace(/<LINUX_PPC64LE_SHA>/g, '${{needs.build.outputs.linux-ppc64le-sha}}')
           releaseNote = releaseNote.replace(/<LINUX_S390X_SHA>/g, '${{needs.build.outputs.linux-s390x-sha}}')
           releaseNote = releaseNote.replace(/<LINUX_ARM_SHA>/g, '${{needs.build.outputs.linux-arm-sha}}')
+          if ('${{ needs.build.outputs.riscv64-enabled }}' === 'true') {
+            releaseNote += `\n\n## Linux RISC-V 64 (experimental, no guarantee it works)\n\nAsset: \`actions-runner-linux-riscv64-${runnerVersion}.tar.gz\`\n\nSHA-256: \`${{ needs.build.outputs.linux-riscv64-sha }}\`\n`
+          }
           console.log(releaseNote)
           core.setOutput('version', runnerVersion);
           core.setOutput('note', releaseNote);
@@ -233,6 +350,11 @@ jobs:
         echo "${{needs.build.outputs.linux-ppc64le-sha}}  actions-runner-linux-ppc64le-${{ steps.releaseNote.outputs.version }}.tar.gz" | shasum -a 256 -c
         echo "${{needs.build.outputs.linux-s390x-sha}}  actions-runner-linux-s390x-${{ steps.releaseNote.outputs.version }}.tar.gz" | shasum -a 256 -c
         echo "${{needs.build.outputs.linux-arm-sha}}  actions-runner-linux-arm-${{ steps.releaseNote.outputs.version }}.tar.gz" | shasum -a 256 -c
+
+    - name: Validate RISC-V Package HASH
+      if: needs.build.outputs.riscv64-enabled == 'true'
+      run: |
+        echo "${{ needs.build.outputs.linux-riscv64-sha }}  actions-runner-linux-riscv64-${{ steps.releaseNote.outputs.version }}.tar.gz" | shasum -a 256 -c
 
     # Create GitHub release
     - uses: actions/create-release@master
@@ -294,6 +416,17 @@ jobs:
         upload_url: ${{ steps.createRelease.outputs.upload_url }}
         asset_path: ${{ github.workspace }}/actions-runner-linux-arm-${{ steps.releaseNote.outputs.version }}.tar.gz
         asset_name: actions-runner-linux-arm-${{ steps.releaseNote.outputs.version }}.tar.gz
+        asset_content_type: application/octet-stream
+
+    - name: Upload Release Asset (linux-riscv64)
+      if: needs.build.outputs.riscv64-enabled == 'true'
+      uses: actions/upload-release-asset@v1.0.2
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ steps.createRelease.outputs.upload_url }}
+        asset_path: ${{ github.workspace }}/actions-runner-linux-riscv64-${{ steps.releaseNote.outputs.version }}.tar.gz
+        asset_name: actions-runner-linux-riscv64-${{ steps.releaseNote.outputs.version }}.tar.gz
         asset_content_type: application/octet-stream
 
     - uses: mattermost/action-mattermost-notify@master
