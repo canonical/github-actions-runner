@@ -1,5 +1,5 @@
 diff --git a/src/Directory.Build.props b/src/Directory.Build.props
-index 5613d3c..726735c 100644
+index 5613d3c2..726735c1 100644
 --- a/src/Directory.Build.props
 +++ b/src/Directory.Build.props
 @@ -41,6 +41,10 @@
@@ -14,21 +14,17 @@ index 5613d3c..726735c 100644
    <!-- Set TRACE/DEBUG vars -->
    <PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
-index ccb4e7c..af85bc1 100755
+index b7c2f425..af85bc1e 100755
 --- a/src/Misc/externals.sh
 +++ b/src/Misc/externals.sh
-@@ -4,9 +4,10 @@ PRECACHE=$2
+@@ -4,6 +4,7 @@ PRECACHE=$2
  
  NODE_URL=https://nodejs.org/dist
  NODE_ALPINE_URL=https://github.com/actions/alpine_nodejs/releases/download
 +NODE_UNOFFICIAL_URL=https://unofficial-builds.nodejs.org/download/release
  # When you update Node versions you must also create a new release of alpine_nodejs at that updated version.
  # Follow the instructions here: https://github.com/actions/alpine_nodejs?tab=readme-ov-file#getting-started
--NODE24_VERSION="24.22.3"
-+NODE24_VERSION="24.23.0"
- 
- get_abs_path() {
-   # exploits the fact that pwd will print abs path when no args
+ NODE24_VERSION="24.23.0"
 @@ -29,10 +30,19 @@ function checkRC() {
      fi
  }
@@ -83,7 +79,7 @@ index ccb4e7c..af85bc1 100755
 +    acquireExternalTool "$NODE_UNOFFICIAL_URL/v${NODE24_VERSION}/node-v${NODE24_VERSION}-linux-riscv64.tar.gz" node24 fix_nested_dir 832252bca22aa10bc88fe7ceebf67ae6c40aa206dbcbca78d107c9ef5bae6c42
 +fi
 diff --git a/src/Runner.Common/Constants.cs b/src/Runner.Common/Constants.cs
-index 4d48cc3..f1cada2 100644
+index 4d48cc36..f1cada2f 100644
 --- a/src/Runner.Common/Constants.cs
 +++ b/src/Runner.Common/Constants.cs
 @@ -59,7 +59,8 @@ namespace GitHub.Runner.Common
@@ -106,7 +102,7 @@ index 4d48cc3..f1cada2 100644
              public static readonly Architecture PlatformArchitecture = Architecture.X64;
  #endif
 diff --git a/src/Runner.Common/Runner.Common.csproj b/src/Runner.Common/Runner.Common.csproj
-index 257a759..ea16b96 100644
+index 257a759a..ea16b968 100644
 --- a/src/Runner.Common/Runner.Common.csproj
 +++ b/src/Runner.Common/Runner.Common.csproj
 @@ -1,9 +1,11 @@
@@ -123,7 +119,7 @@ index 257a759..ea16b96 100644
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
      <Version>$(Version)</Version>
 diff --git a/src/Runner.Common/Util/VarUtil.cs b/src/Runner.Common/Util/VarUtil.cs
-index 97273a1..766015f 100644
+index 97273a1a..766015f2 100644
 --- a/src/Runner.Common/Util/VarUtil.cs
 +++ b/src/Runner.Common/Util/VarUtil.cs
 @@ -53,6 +53,8 @@ namespace GitHub.Runner.Common.Util
@@ -136,7 +132,7 @@ index 97273a1..766015f 100644
                          throw new NotSupportedException(); // Should never reach here.
                  }
 diff --git a/src/Runner.Listener/Runner.Listener.csproj b/src/Runner.Listener/Runner.Listener.csproj
-index 08adb98..c835a56 100644
+index 08adb988..c835a569 100644
 --- a/src/Runner.Listener/Runner.Listener.csproj
 +++ b/src/Runner.Listener/Runner.Listener.csproj
 @@ -1,9 +1,11 @@
@@ -153,7 +149,7 @@ index 08adb98..c835a56 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.PluginHost/Runner.PluginHost.csproj b/src/Runner.PluginHost/Runner.PluginHost.csproj
-index 51ee3ce..58c38e2 100644
+index 51ee3ce4..58c38e2e 100644
 --- a/src/Runner.PluginHost/Runner.PluginHost.csproj
 +++ b/src/Runner.PluginHost/Runner.PluginHost.csproj
 @@ -1,9 +1,11 @@
@@ -170,7 +166,7 @@ index 51ee3ce..58c38e2 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Plugins/Runner.Plugins.csproj b/src/Runner.Plugins/Runner.Plugins.csproj
-index 1ddd57e..151986b 100644
+index 1ddd57eb..151986b0 100644
 --- a/src/Runner.Plugins/Runner.Plugins.csproj
 +++ b/src/Runner.Plugins/Runner.Plugins.csproj
 @@ -1,9 +1,11 @@
@@ -187,7 +183,7 @@ index 1ddd57e..151986b 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Sdk/Runner.Sdk.csproj b/src/Runner.Sdk/Runner.Sdk.csproj
-index 278bb06..afd4f0a 100644
+index 278bb064..afd4f0a8 100644
 --- a/src/Runner.Sdk/Runner.Sdk.csproj
 +++ b/src/Runner.Sdk/Runner.Sdk.csproj
 @@ -1,9 +1,11 @@
@@ -204,7 +200,7 @@ index 278bb06..afd4f0a 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index 33e2b2f..e1f75f9 100644
+index c8e41c96..4e74fe47 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -1,9 +1,11 @@
@@ -221,7 +217,7 @@ index 33e2b2f..e1f75f9 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Sdk/Sdk.csproj b/src/Sdk/Sdk.csproj
-index c02c7b7..efb1a54 100644
+index c02c7b78..efb1a54a 100644
 --- a/src/Sdk/Sdk.csproj
 +++ b/src/Sdk/Sdk.csproj
 @@ -1,9 +1,11 @@
@@ -238,7 +234,7 @@ index c02c7b7..efb1a54 100644
          <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
          <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Test/L0/ConstantGenerationL0.cs b/src/Test/L0/ConstantGenerationL0.cs
-index e4dda74..1a5ca50 100644
+index e4dda744..1a5ca50c 100644
 --- a/src/Test/L0/ConstantGenerationL0.cs
 +++ b/src/Test/L0/ConstantGenerationL0.cs
 @@ -19,6 +19,7 @@ namespace GitHub.Runner.Common.Tests
@@ -250,7 +246,7 @@ index e4dda74..1a5ca50 100644
                  "osx-arm64"
              };
 diff --git a/src/Test/L0/Listener/Configuration/ConfigurationManagerL0.cs b/src/Test/L0/Listener/Configuration/ConfigurationManagerL0.cs
-index 3c698fd..a76bc14 100644
+index 3c698fdd..a76bc140 100644
 --- a/src/Test/L0/Listener/Configuration/ConfigurationManagerL0.cs
 +++ b/src/Test/L0/Listener/Configuration/ConfigurationManagerL0.cs
 @@ -2,6 +2,7 @@
@@ -272,7 +268,7 @@ index 3c698fd..a76bc14 100644
  
                  _runnerServer.Verify(x => x.AddAgentAsync(It.IsAny<int>(), It.Is<TaskAgent>(a => a.Labels.Select(x => x.Name).ToHashSet().SetEquals(expectedLabels))), Times.Once);
 diff --git a/src/Test/L0/Listener/SelfUpdaterL0.cs b/src/Test/L0/Listener/SelfUpdaterL0.cs
-index 8003dd0..0985032 100644
+index 8003dd07..09850325 100644
 --- a/src/Test/L0/Listener/SelfUpdaterL0.cs
 +++ b/src/Test/L0/Listener/SelfUpdaterL0.cs
 @@ -58,7 +58,9 @@ namespace GitHub.Runner.Common.Tests.Listener
@@ -287,7 +283,7 @@ index 8003dd0..0985032 100644
                          _packageUrl = $"https://github.com/actions/runner/releases/download/v{latestVersion}/actions-runner-{BuildConstants.RunnerPackage.PackageName}-{latestVersion}.zip";
  #endif
 diff --git a/src/Test/L0/Listener/SelfUpdaterV2L0.cs b/src/Test/L0/Listener/SelfUpdaterV2L0.cs
-index a91e112..8fedf49 100644
+index a91e1127..8fedf493 100644
 --- a/src/Test/L0/Listener/SelfUpdaterV2L0.cs
 +++ b/src/Test/L0/Listener/SelfUpdaterV2L0.cs
 @@ -58,7 +58,9 @@ namespace GitHub.Runner.Common.Tests.Listener
@@ -302,7 +298,7 @@ index a91e112..8fedf49 100644
                          _packageUrl = $"https://github.com/actions/runner/releases/download/v{latestVersion}/actions-runner-{BuildConstants.RunnerPackage.PackageName}-{latestVersion}.zip";
  #endif
 diff --git a/src/Test/Test.csproj b/src/Test/Test.csproj
-index e4ce929..9ca4687 100644
+index 8b9f28b5..1b78838b 100644
 --- a/src/Test/Test.csproj
 +++ b/src/Test/Test.csproj
 @@ -1,7 +1,9 @@
@@ -317,7 +313,7 @@ index e4ce929..9ca4687 100644
          <NoWarn>NU1701;NU1603;NU1603;xUnit2013;SYSLIB0050;SYSLIB0051</NoWarn>
      </PropertyGroup>
 diff --git a/src/dev.sh b/src/dev.sh
-index 6eb6df2..31c4c82 100755
+index 6eb6df20..31c4c821 100755
 --- a/src/dev.sh
 +++ b/src/dev.sh
 @@ -57,6 +57,7 @@ elif [[ "$CURRENT_PLATFORM" == 'linux' ]]; then
@@ -373,7 +369,7 @@ index 6eb6df2..31c4c82 100755
  heading "Dotnet SDK Version"
  dotnet --version
 diff --git a/src/dir.proj b/src/dir.proj
-index 056a312..c00520d 100644
+index 056a312e..c00520de 100644
 --- a/src/dir.proj
 +++ b/src/dir.proj
 @@ -48,7 +48,7 @@
@@ -386,7 +382,7 @@ index 056a312..c00520d 100644
  
      <Target Name="Layout" DependsOnTargets="Clean;Build">
 diff --git a/src/global.json b/src/global.json
-index 67f951e..7b920b0 100644
+index 67f951ec..7b920b03 100644
 --- a/src/global.json
 +++ b/src/global.json
 @@ -1,5 +1,6 @@
@@ -397,4 +393,4 @@ index 67f951e..7b920b0 100644
 +    "rollForward": "major"
    }
  }
-# From upstream commit: aea9aaa3a0b49933412c6f59d7f05be037207a28
+# From upstream commit: 34c96b712197f3952e87e3c45135824c8d3b96ab
