@@ -235,7 +235,7 @@ index 8044f09..15af54f 100644
                      var (nodeVersion, configWarningMessage) = NodeUtil.DetermineActionsNodeVersion(environment, useNode24ByDefault, requireNode24);
                      var (finalNodeVersion, platformWarningMessage) = NodeUtil.CheckNodeVersionForLinuxArm32(nodeVersion, deprecateArm32, killArm32, node20RemovalDate);
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index 6a7f36e..5ab8a19 100644
+index c94b855..5ab8a19 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -1,9 +1,11 @@
@@ -251,14 +251,6 @@ index 6a7f36e..5ab8a19 100644
      <SelfContained>true</SelfContained>
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
-@@ -19,6 +21,7 @@
-   </ItemGroup>
- 
-   <ItemGroup>
-+    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="8.0.34" />
-     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.13" />
-     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.3" />
-     <PackageReference Include="System.Threading.Channels" Version="10.0.10" />
 diff --git a/src/Sdk/Sdk.csproj b/src/Sdk/Sdk.csproj
 index 45c8f8f..202dd13 100644
 --- a/src/Sdk/Sdk.csproj
