@@ -19,4 +19,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Test patch selection
-        run: python3 .github/tests/test-patch-selection.py
+        run: python3 .github/tests/build-workflow-test.py
