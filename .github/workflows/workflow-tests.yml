@@ -1,0 +1,22 @@
+name: Workflow tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - releases/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test patch selection
+        run: python3 .github/tests/test-patch-selection.py

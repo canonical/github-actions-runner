@@ -51,10 +51,6 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - name: Test patch selection
-      if: matrix.runtime == 'linux-x64'
-      run: python3 .github/tests/test-patch-selection.py
-
     - name: Install DotNet SDK
       if: matrix.runtime != 'linux-riscv64'
       run: sudo apt-get update && sudo apt-get install -y dotnet-sdk-8.0
@@ -102,7 +98,8 @@ jobs:
     - name: Apply patches
       if: matrix.runtime == 'linux-s390x' || matrix.runtime == 'linux-ppc64le' || matrix.runtime == 'linux-arm' || matrix.runtime == 'linux-riscv64'
       run: |
-        # Main source must keep the placeholder; matching versions identify release source.
+        # Main keeps releaseVersion as a placeholder; releases match src/runnerversion.
+        # Select by source so stacked PRs use the correct patch family.
         release_version=$(<releaseVersion)
         runner_version=$(<src/runnerversion)
         if [[ "$release_version" == '<Update to ./src/runnerversion when creating release>' ]]; then
