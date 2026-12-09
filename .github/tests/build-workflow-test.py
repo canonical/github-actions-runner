@@ -15,13 +15,20 @@ RUNNER_VERSION = (REPO / "src/runnerversion").read_text().strip()
 MAIN_RELEASE_VERSION_PLACEHOLDER = "<Update to ./src/runnerversion when creating release>"
 
 
+def extract_step_script(workflow, step_name):
+    """Extract a named inline script from this workflow's step layout."""
+    content = workflow.read_text()
+    step = content.split(f"    - name: {step_name}\n", 1)[1]
+    step = step.split("\n    - ", 1)[0]
+    script = step.split("      run: |\n", 1)[1]
+    return textwrap.dedent(script)
+
+
 class PatchSelectionTest(unittest.TestCase):
     def run_step(self, release_version, runner_version=RUNNER_VERSION, ref="refs/pull/306/merge",
                  base_ref="fix/release-source", patch_tag="arm", patch_exists=True):
-        workflow = WORKFLOW.read_text()
-        step = workflow.split("    - name: Apply patches\n", 1)[1]
-        script = step.split("      run: |\n", 1)[1].split("\n    - name:", 1)[0]
-        script = textwrap.dedent(script).replace("${{ matrix.patch_tag || 'riscv64' }}", patch_tag)
+        script = extract_step_script(WORKFLOW, "Apply patches")
+        script = script.replace("${{ matrix.patch_tag || 'riscv64' }}", patch_tag)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "src").mkdir()
