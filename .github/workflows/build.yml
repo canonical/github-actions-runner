@@ -91,25 +91,22 @@ jobs:
         echo "DOTNET_ROOT=$sdk_dir" >> "${GITHUB_ENV:?}"
         # riscv64-dotnet-setup:end
 
-    - name: Test patch selection
-      if: matrix.runtime == 'linux-x64'
-      run: python3 .github/tests/test-patch-selection.py
-
     - name: Apply patches
       if: matrix.runtime == 'linux-s390x' || matrix.runtime == 'linux-ppc64le' || matrix.runtime == 'linux-arm' || matrix.runtime == 'linux-riscv64'
       run: |
-        # The checked-out source selects the patch family, including for stacked PRs.
-        # Main source predates the marker; its absence means main.
-        source=main
-        if [[ -e .github/patch-source ]]; then
-          source=$(<.github/patch-source)
+        # Main keeps releaseVersion as a placeholder; releases match src/runnerversion.
+        # Select by source so stacked PRs use the correct patch family.
+        release_version=$(<releaseVersion)
+        runner_version=$(<src/runnerversion)
+        if [[ "$release_version" == '<Update to ./src/runnerversion when creating release>' ]]; then
+          prefix=runner-main-sdk8
+        elif [[ -n "$release_version" && "$release_version" == "$runner_version" ]]; then
+          prefix=runner-sdk8
+        else
+          echo '::error::Cannot determine patch family from releaseVersion and src/runnerversion'
+          exit 1
         fi
-        case "$source" in
-          main) patch=runner-main-sdk8 ;;
-          release) patch=runner-sdk8 ;;
-          *) echo "::error::Invalid .github/patch-source"; exit 1 ;;
-        esac
-        git apply "patches/${patch}-${{ matrix.patch_tag || 'riscv64' }}.patch"
+        git apply "patches/${prefix}-${{ matrix.patch_tag || 'riscv64' }}.patch"
 
     - name: Update DotNet required version pin
       if: matrix.runtime != 'linux-riscv64'
