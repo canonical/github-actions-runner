@@ -155,7 +155,18 @@ jobs:
               exit 1
             fi
             git apply --whitespace=nowarn "../patches/runner-sdk8-$arch.patch"
-            
+
+            # Drop the backport before rebasing if upstream already contains it.
+            # webutilities-backport:start
+            worker=src/Runner.Worker/Runner.Worker.csproj
+            fixed_ref='    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="8.0.34" />'
+            upstream_worker=$(git show "${{ steps.get-tags.outputs.LATEST_TAG }}:$worker")
+            if grep -Fxq "$fixed_ref" <<< "$upstream_worker" &&
+               git diff -- "$worker" | grep -Fxq "+$fixed_ref"; then
+              sed -i '\|^    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="8.0.34" />$|d' "$worker"
+            fi
+            # webutilities-backport:end
+
             # Stash changes
             git stash push -m "patch-$arch"
             
