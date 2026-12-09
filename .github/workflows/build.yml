@@ -51,6 +51,10 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
+    - name: Test patch selection
+      if: matrix.runtime == 'linux-x64'
+      run: python3 .github/tests/test-patch-selection.py
+
     - name: Install DotNet SDK
       if: matrix.runtime != 'linux-riscv64'
       run: sudo apt-get update && sudo apt-get install -y dotnet-sdk-8.0
@@ -98,11 +102,18 @@ jobs:
     - name: Apply patches
       if: matrix.runtime == 'linux-s390x' || matrix.runtime == 'linux-ppc64le' || matrix.runtime == 'linux-arm' || matrix.runtime == 'linux-riscv64'
       run: |
-        if [[ "${{ matrix.runtime }}" == "linux-riscv64" && ( "$GITHUB_REF" == refs/heads/releases/* || "$GITHUB_BASE_REF" == releases/* ) ]]; then
-          git apply patches/runner-sdk8-riscv64.patch
+        # Main source must keep the placeholder; matching versions identify release source.
+        release_version=$(<releaseVersion)
+        runner_version=$(<src/runnerversion)
+        if [[ "$release_version" == '<Update to ./src/runnerversion when creating release>' ]]; then
+          prefix=runner-main-sdk8
+        elif [[ -n "$release_version" && "$release_version" == "$runner_version" ]]; then
+          prefix=runner-sdk8
         else
-          git apply patches/runner-main-sdk8-${{ matrix.patch_tag || 'riscv64' }}.patch
+          echo '::error::Cannot determine patch family from releaseVersion and src/runnerversion'
+          exit 1
         fi
+        git apply "patches/${prefix}-${{ matrix.patch_tag || 'riscv64' }}.patch"
 
     - name: Update DotNet required version pin
       if: matrix.runtime != 'linux-riscv64'
