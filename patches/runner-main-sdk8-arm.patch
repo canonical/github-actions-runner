@@ -13,7 +13,7 @@ index 5613d3c2..d4ab08e5 100644
    <!-- Set TRACE/DEBUG vars -->
    <PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
-index ccb4e7c9..6507aba6 100755
+index b7c2f425..c371159d 100755
 --- a/src/Misc/externals.sh
 +++ b/src/Misc/externals.sh
 @@ -2,6 +2,9 @@
@@ -185,7 +185,7 @@ index 88818c5f..a60ffb41 100644
                  (handler as INodeScriptActionHandler).Data = nodeData;
              }
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index 33e2b2ff..44528d75 100644
+index c8e41c96..c79d138d 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -1,9 +1,9 @@
@@ -307,7 +307,7 @@ index 001503a0..9819d338 100644
                      Assert.Same(stepHost, handler.StepHost);
                      Assert.Same(environment, handler.Environment);
 diff --git a/src/Test/Test.csproj b/src/Test/Test.csproj
-index e4ce9293..d70b95ac 100644
+index 8b9f28b5..f9057160 100644
 --- a/src/Test/Test.csproj
 +++ b/src/Test/Test.csproj
 @@ -1,7 +1,7 @@
@@ -365,4 +365,4 @@ index 67f951ec..70cfe5c2 100644
 +    "version": "9.0.318"
    }
  }
-# From upstream commit: ff017d183d7d82cef4a14b47d293e61c0b488775
+# From upstream commit: 34c96b712197f3952e87e3c45135824c8d3b96ab
