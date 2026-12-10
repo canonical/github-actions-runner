@@ -14,7 +14,7 @@ index 5613d3c2..726735c1 100644
    <!-- Set TRACE/DEBUG vars -->
    <PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
-index b7c2f425..af85bc1e 100755
+index cfd0d82d..799b0c50 100755
 --- a/src/Misc/externals.sh
 +++ b/src/Misc/externals.sh
 @@ -4,6 +4,7 @@ PRECACHE=$2
@@ -24,7 +24,7 @@ index b7c2f425..af85bc1e 100755
 +NODE_UNOFFICIAL_URL=https://unofficial-builds.nodejs.org/download/release
  # When you update Node versions you must also create a new release of alpine_nodejs at that updated version.
  # Follow the instructions here: https://github.com/actions/alpine_nodejs?tab=readme-ov-file#getting-started
- NODE24_VERSION="24.23.0"
+ NODE24_VERSION="24.24.0"
 @@ -29,10 +30,19 @@ function checkRC() {
      fi
  }
@@ -102,7 +102,7 @@ index 4d48cc36..f1cada2f 100644
              public static readonly Architecture PlatformArchitecture = Architecture.X64;
  #endif
 diff --git a/src/Runner.Common/Runner.Common.csproj b/src/Runner.Common/Runner.Common.csproj
-index 257a759a..ea16b968 100644
+index 2c1cb01a..a6642d32 100644
 --- a/src/Runner.Common/Runner.Common.csproj
 +++ b/src/Runner.Common/Runner.Common.csproj
 @@ -1,9 +1,11 @@
@@ -132,7 +132,7 @@ index 97273a1a..766015f2 100644
                          throw new NotSupportedException(); // Should never reach here.
                  }
 diff --git a/src/Runner.Listener/Runner.Listener.csproj b/src/Runner.Listener/Runner.Listener.csproj
-index 08adb988..c835a569 100644
+index cd83e9a9..a8bf02e6 100644
 --- a/src/Runner.Listener/Runner.Listener.csproj
 +++ b/src/Runner.Listener/Runner.Listener.csproj
 @@ -1,9 +1,11 @@
@@ -183,7 +183,7 @@ index 1ddd57eb..151986b0 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Sdk/Runner.Sdk.csproj b/src/Runner.Sdk/Runner.Sdk.csproj
-index 278bb064..afd4f0a8 100644
+index 50bfca25..4c58e6b7 100644
 --- a/src/Runner.Sdk/Runner.Sdk.csproj
 +++ b/src/Runner.Sdk/Runner.Sdk.csproj
 @@ -1,9 +1,11 @@
@@ -200,7 +200,7 @@ index 278bb064..afd4f0a8 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index c8e41c96..4e74fe47 100644
+index c6f4f3ff..26004a68 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -1,9 +1,11 @@
@@ -217,7 +217,7 @@ index c8e41c96..4e74fe47 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Sdk/Sdk.csproj b/src/Sdk/Sdk.csproj
-index c02c7b78..efb1a54a 100644
+index 4cf833e6..23e2a180 100644
 --- a/src/Sdk/Sdk.csproj
 +++ b/src/Sdk/Sdk.csproj
 @@ -1,9 +1,11 @@
@@ -393,4 +393,4 @@ index 67f951ec..7b920b03 100644
 +    "rollForward": "major"
    }
  }
-# From upstream commit: 34c96b712197f3952e87e3c45135824c8d3b96ab
+# From upstream commit: f9900d85bf95e738c59bb801af4757eac7c1cc26
