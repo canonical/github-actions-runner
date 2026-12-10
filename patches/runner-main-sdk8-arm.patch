@@ -13,7 +13,7 @@ index 5613d3c2..d4ab08e5 100644
    <!-- Set TRACE/DEBUG vars -->
    <PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
-index b7c2f425..c371159d 100755
+index cfd0d82d..6fbb1a39 100755
 --- a/src/Misc/externals.sh
 +++ b/src/Misc/externals.sh
 @@ -2,6 +2,9 @@
@@ -62,7 +62,7 @@ index 4d48cc36..93dc2176 100644
  
              public static class CommandLine
 diff --git a/src/Runner.Common/Runner.Common.csproj b/src/Runner.Common/Runner.Common.csproj
-index 257a759a..5047627a 100644
+index 2c1cb01a..75679544 100644
 --- a/src/Runner.Common/Runner.Common.csproj
 +++ b/src/Runner.Common/Runner.Common.csproj
 @@ -1,9 +1,9 @@
@@ -103,7 +103,7 @@ index e33de2e8..a37ac4a8 100644
      }
  }
 diff --git a/src/Runner.Listener/Runner.Listener.csproj b/src/Runner.Listener/Runner.Listener.csproj
-index 08adb988..5c2c2d11 100644
+index cd83e9a9..00f56860 100644
 --- a/src/Runner.Listener/Runner.Listener.csproj
 +++ b/src/Runner.Listener/Runner.Listener.csproj
 @@ -1,9 +1,9 @@
@@ -151,7 +151,7 @@ index 1ddd57eb..60d7662b 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Sdk/Runner.Sdk.csproj b/src/Runner.Sdk/Runner.Sdk.csproj
-index 278bb064..a27289f6 100644
+index 50bfca25..e34642ba 100644
 --- a/src/Runner.Sdk/Runner.Sdk.csproj
 +++ b/src/Runner.Sdk/Runner.Sdk.csproj
 @@ -1,9 +1,9 @@
@@ -185,7 +185,7 @@ index 88818c5f..a60ffb41 100644
                  (handler as INodeScriptActionHandler).Data = nodeData;
              }
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index c8e41c96..c79d138d 100644
+index c6f4f3ff..124ce602 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -1,9 +1,9 @@
@@ -201,7 +201,7 @@ index c8e41c96..c79d138d 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Sdk/Sdk.csproj b/src/Sdk/Sdk.csproj
-index c02c7b78..66820c92 100644
+index 4cf833e6..7fe222c2 100644
 --- a/src/Sdk/Sdk.csproj
 +++ b/src/Sdk/Sdk.csproj
 @@ -1,9 +1,9 @@
@@ -365,4 +365,4 @@ index 67f951ec..70cfe5c2 100644
 +    "version": "9.0.318"
    }
  }
-# From upstream commit: 34c96b712197f3952e87e3c45135824c8d3b96ab
+# From upstream commit: f9900d85bf95e738c59bb801af4757eac7c1cc26

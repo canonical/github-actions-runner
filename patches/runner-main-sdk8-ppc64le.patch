@@ -16,7 +16,7 @@ index 5613d3c2..b78cdb6d 100644
    <!-- Set TRACE/DEBUG vars -->
    <PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
-index b7c2f425..7cb1fda9 100755
+index cfd0d82d..8751deea 100755
 --- a/src/Misc/externals.sh
 +++ b/src/Misc/externals.sh
 @@ -172,3 +172,10 @@ fi
@@ -123,7 +123,7 @@ index 97273a1a..78f78701 100644
                          throw new NotSupportedException(); // Should never reach here.
                  }
 diff --git a/src/Runner.Listener/Runner.Listener.csproj b/src/Runner.Listener/Runner.Listener.csproj
-index 08adb988..23ac7217 100644
+index cd83e9a9..ce955ad7 100644
 --- a/src/Runner.Listener/Runner.Listener.csproj
 +++ b/src/Runner.Listener/Runner.Listener.csproj
 @@ -5,6 +5,8 @@
@@ -162,7 +162,7 @@ index 1ddd57eb..a17b29b4 100644
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
      <Version>$(Version)</Version>
 diff --git a/src/Runner.Sdk/Runner.Sdk.csproj b/src/Runner.Sdk/Runner.Sdk.csproj
-index 278bb064..d439fdb6 100644
+index 50bfca25..aec9c6fe 100644
 --- a/src/Runner.Sdk/Runner.Sdk.csproj
 +++ b/src/Runner.Sdk/Runner.Sdk.csproj
 @@ -5,6 +5,8 @@
@@ -175,7 +175,7 @@ index 278bb064..d439fdb6 100644
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
      <Version>$(Version)</Version>
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index c8e41c96..b79dad86 100644
+index c6f4f3ff..a6332ec9 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -5,6 +5,8 @@
@@ -337,4 +337,4 @@ index 056a312e..52cb25ca 100644
          <Exec Command="%22$(DesktopMSBuild)%22 Runner.Service/Windows/RunnerService.csproj /p:Configuration=$(BUILDCONFIG) /p:PackageRuntime=$(PackageRuntime) /p:OutputPath=%22$(MSBuildProjectDirectory)/../_layout/bin%22" ConsoleToMSBuild="true" Condition="'$(PackageRuntime)' == 'win-x64' Or '$(PackageRuntime)' == 'win-x86' Or '$(PackageRuntime)' == 'win-arm64'" />
      </Target>
  
-# From upstream commit: 34c96b712197f3952e87e3c45135824c8d3b96ab
+# From upstream commit: f9900d85bf95e738c59bb801af4757eac7c1cc26
