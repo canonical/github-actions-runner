@@ -76,7 +76,7 @@ index cfd0d82d..799b0c50 100755
  fi
 +
 +if [[ "$PACKAGERUNTIME" == "linux-riscv64" ]]; then
-+    acquireExternalTool "$NODE_UNOFFICIAL_URL/v${NODE24_VERSION}/node-v${NODE24_VERSION}-linux-riscv64.tar.gz" node24 fix_nested_dir 832252bca22aa10bc88fe7ceebf67ae6c40aa206dbcbca78d107c9ef5bae6c42
++    acquireExternalTool "$NODE_UNOFFICIAL_URL/v${NODE24_VERSION}/node-v${NODE24_VERSION}-linux-riscv64.tar.gz" node24 fix_nested_dir 6874917367d1acfa8ac0f1c8b4cdbf87ee425a14fcfec837eef840b304341e98
 +fi
 diff --git a/src/Runner.Common/Constants.cs b/src/Runner.Common/Constants.cs
 index 4d48cc36..f1cada2f 100644
