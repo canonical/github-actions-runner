@@ -1,3 +1,17 @@
+diff --git a/src/Directory.Build.props b/src/Directory.Build.props
+index 5613d3c2..9c069b12 100644
+--- a/src/Directory.Build.props
++++ b/src/Directory.Build.props
+@@ -38,6 +38,9 @@
+   <PropertyGroup Condition="'$(BUILD_OS)' == 'Linux' AND ('$(PackageRuntime)' == 'linux-x64' OR '$(PackageRuntime)' == '')">
+     <DefineConstants>$(DefineConstants);X64</DefineConstants>
+   </PropertyGroup>
++  <PropertyGroup Condition="'$(BUILD_OS)' == 'Linux' AND '$(PackageRuntime)' == 'linux-arm'">
++    <DefineConstants>$(DefineConstants);ARM</DefineConstants>
++  </PropertyGroup>
+   <PropertyGroup Condition="'$(BUILD_OS)' == 'Linux' AND '$(PackageRuntime)' == 'linux-arm64'">
+     <DefineConstants>$(DefineConstants);ARM64</DefineConstants>
+   </PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
 index cfd0d82d..5c06fc16 100755
 --- a/src/Misc/externals.sh
