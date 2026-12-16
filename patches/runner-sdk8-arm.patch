@@ -96,7 +96,7 @@ index 4d48cc36..922d8cfa 100644
              public static readonly Guid TelemetryRecordId = new Guid("11111111-1111-1111-1111-111111111111");
              public static readonly string WorkerCrash = "WORKER_CRASH";
 diff --git a/src/Runner.Common/Runner.Common.csproj b/src/Runner.Common/Runner.Common.csproj
-index 2c1cb01a..75679544 100644
+index c53ed3b8..a1788bed 100644
 --- a/src/Runner.Common/Runner.Common.csproj
 +++ b/src/Runner.Common/Runner.Common.csproj
 @@ -1,9 +1,9 @@
@@ -227,7 +227,7 @@ index e33de2e8..85d117a8 100644
      }
  }
 diff --git a/src/Runner.Listener/Runner.Listener.csproj b/src/Runner.Listener/Runner.Listener.csproj
-index cd83e9a9..00f56860 100644
+index 9d272446..e26eb849 100644
 --- a/src/Runner.Listener/Runner.Listener.csproj
 +++ b/src/Runner.Listener/Runner.Listener.csproj
 @@ -1,9 +1,9 @@
@@ -275,7 +275,7 @@ index 1ddd57eb..60d7662b 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Sdk/Runner.Sdk.csproj b/src/Runner.Sdk/Runner.Sdk.csproj
-index 50bfca25..e34642ba 100644
+index 3727eb5f..3973e982 100644
 --- a/src/Runner.Sdk/Runner.Sdk.csproj
 +++ b/src/Runner.Sdk/Runner.Sdk.csproj
 @@ -1,9 +1,9 @@
@@ -333,7 +333,7 @@ index 88818c5f..49c080fc 100644
                  (handler as INodeScriptActionHandler).Data = nodeData;
              }
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index c6f4f3ff..124ce602 100644
+index fda6354b..879216b7 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -1,9 +1,9 @@
@@ -349,7 +349,7 @@ index c6f4f3ff..124ce602 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Sdk/Sdk.csproj b/src/Sdk/Sdk.csproj
-index 46e21298..235ecbc1 100644
+index a6d75992..b483951d 100644
 --- a/src/Sdk/Sdk.csproj
 +++ b/src/Sdk/Sdk.csproj
 @@ -1,9 +1,9 @@
@@ -743,4 +743,4 @@ index 67f951ec..70cfe5c2 100644
 +    "version": "9.0.318"
    }
  }
-# From upstream release: v2.339.0
+# From upstream release: v2.339.1
