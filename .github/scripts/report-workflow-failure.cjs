@@ -13,7 +13,7 @@ async function reportWorkflowFailure({ github, context }) {
     if (run.conclusion !== 'failure' || run.event === 'pull_request' ||
         run.head_repository?.full_name !== repository ||
         (!PATCH_WORKFLOWS.has(run.name) && !['Runner CI', 'Runner CD'].includes(run.name))) {
-        return;
+        return { created: false };
     }
 
     if (!PATCH_WORKFLOWS.has(run.name)) {
@@ -24,13 +24,13 @@ async function reportWorkflowFailure({ github, context }) {
         if (data.items.some(issue =>
             [...(issue.body || '').matchAll(/workflow-run-id:(\d+)/g)]
                 .some(match => Number(match[1]) === run.id))) {
-            return;
+            return { created: false };
         }
-        await createIssue(github, context.repo, `CI/CD Pipeline Failed: ${run.name}`,
+        const issue = await createIssue(github, context.repo, `CI/CD Pipeline Failed: ${run.name}`,
             `The GitHub Actions workflow **${run.name}** has failed.\n\n` +
             `**Run URL:** ${run.html_url}\n**Run ID:** ${run.id}\n\n${marker}\n\n` +
             'Please investigate and resolve the issue.');
-        return;
+        return { created: true, issue };
     }
 
     // REST listing avoids the search index lag between creating a tracker and the next report.
@@ -51,7 +51,7 @@ async function reportWorkflowFailure({ github, context }) {
         const previousRun = incident.body.match(section)?.[0].match(/workflow-run-id:(\d+) attempt:(\d+)/);
         if (previousRun && (Number(previousRun[1]) > run.id ||
             (Number(previousRun[1]) === run.id && Number(previousRun[2]) >= attempt))) {
-            return;
+            return { created: false };
         }
     }
 
@@ -83,9 +83,10 @@ async function reportWorkflowFailure({ github, context }) {
             ...context.repo, issue_number: tracker.number,
             title: TRACKER_TITLE, body,
         });
-    } else {
-        await createIssue(github, context.repo, TRACKER_TITLE, body, TRACKER_LABELS);
+        return { created: false, issue: tracker };
     }
+    const issue = await createIssue(github, context.repo, TRACKER_TITLE, body, TRACKER_LABELS);
+    return { created: true, issue };
 }
 
 /** Create a labelled failure issue, provisioning the automation label if needed. */
@@ -93,7 +94,8 @@ async function createIssue(github, repo, title, body, labels = ['bug', 'ci-failu
     for (const name of labels.filter(name => name !== 'bug')) {
         await ensureLabel(github, repo, name);
     }
-    await github.rest.issues.create({ ...repo, title, body, labels });
+    const { data } = await github.rest.issues.create({ ...repo, title, body, labels });
+    return data;
 }
 
 /** Ensure an automation label exists without overwriting its repository configuration. */
