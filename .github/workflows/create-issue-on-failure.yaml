@@ -34,8 +34,27 @@ jobs:
                   persist-credentials: false
 
             - name: Report workflow failure
+              id: report
               uses: actions/github-script@v8
               with:
                   script: |
                       const { reportWorkflowFailure } = require('./.github/scripts/report-workflow-failure.cjs');
-                      await reportWorkflowFailure({ github, context });
+                      const result = await reportWorkflowFailure({ github, context });
+                      core.setOutput('created', result?.created === true);
+                      if (result?.issue) {
+                          core.setOutput('issue-number', result.issue.number);
+                          core.setOutput('issue-title', result.issue.title);
+                      }
+
+            - name: Notify Mattermost about created issue
+              if: steps.report.outputs.created == 'true'
+              uses: mattermost/action-mattermost-notify@master
+              with:
+                  MATTERMOST_WEBHOOK_URL: ${{ secrets.MM_WEBHOOK_URL }}
+                  MATTERMOST_CHANNEL: is-devops-alerts
+                  TEXT: |
+                      ${{ github.repository }} workflow failure created issue #${{ steps.report.outputs.issue-number }}: ${{ steps.report.outputs.issue-title }}
+                      [Pipeline](${{ github.event.workflow_run.html_url }}) :red_circle:
+                      ${{ secrets.MM_PING_USERS }}
+                  MATTERMOST_USERNAME: ${{ github.event.workflow_run.actor.login }}
+                  MATTERMOST_ICON_URL: https://cdn-icons-png.flaticon.com/512/25/25231.png
