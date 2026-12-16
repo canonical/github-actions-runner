@@ -102,7 +102,7 @@ index 4d48cc36..f1cada2f 100644
              public static readonly Architecture PlatformArchitecture = Architecture.X64;
  #endif
 diff --git a/src/Runner.Common/Runner.Common.csproj b/src/Runner.Common/Runner.Common.csproj
-index 2c1cb01a..a6642d32 100644
+index c53ed3b8..498b6948 100644
 --- a/src/Runner.Common/Runner.Common.csproj
 +++ b/src/Runner.Common/Runner.Common.csproj
 @@ -1,9 +1,11 @@
@@ -132,7 +132,7 @@ index 97273a1a..766015f2 100644
                          throw new NotSupportedException(); // Should never reach here.
                  }
 diff --git a/src/Runner.Listener/Runner.Listener.csproj b/src/Runner.Listener/Runner.Listener.csproj
-index cd83e9a9..a8bf02e6 100644
+index 9d272446..4bcbfcdb 100644
 --- a/src/Runner.Listener/Runner.Listener.csproj
 +++ b/src/Runner.Listener/Runner.Listener.csproj
 @@ -1,9 +1,11 @@
@@ -183,7 +183,7 @@ index 1ddd57eb..151986b0 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Sdk/Runner.Sdk.csproj b/src/Runner.Sdk/Runner.Sdk.csproj
-index 50bfca25..4c58e6b7 100644
+index 3727eb5f..4fe5f372 100644
 --- a/src/Runner.Sdk/Runner.Sdk.csproj
 +++ b/src/Runner.Sdk/Runner.Sdk.csproj
 @@ -1,9 +1,11 @@
@@ -200,7 +200,7 @@ index 50bfca25..4c58e6b7 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index c6f4f3ff..26004a68 100644
+index fda6354b..d81bda18 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -1,9 +1,11 @@
@@ -217,7 +217,7 @@ index c6f4f3ff..26004a68 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Sdk/Sdk.csproj b/src/Sdk/Sdk.csproj
-index 46e21298..8475b6df 100644
+index a6d75992..306aa6cc 100644
 --- a/src/Sdk/Sdk.csproj
 +++ b/src/Sdk/Sdk.csproj
 @@ -1,9 +1,11 @@
@@ -393,4 +393,4 @@ index 67f951ec..7b920b03 100644
 +    "rollForward": "major"
    }
  }
-# From upstream release: v2.339.0
+# From upstream release: v2.339.1
