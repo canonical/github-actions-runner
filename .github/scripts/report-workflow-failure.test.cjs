@@ -282,6 +282,45 @@ test('propagates GitHub API errors', async t => {
     }
 });
 
+// Mattermost notifications should only follow newly created issues, not tracker updates or ignored events.
+test('reports whether an issue was created', async t => {
+    await t.test('new ordinary failure issue', async () => {
+        const api = fakeGithub();
+        const result = await report(api, 'Runner CI', 500);
+        assert.equal(result.created, true);
+        assert.equal(result.issue.number, 1);
+        assert.equal(result.issue.title, 'CI/CD Pipeline Failed: Runner CI');
+    });
+
+    await t.test('deduplicated ordinary failure', async () => {
+        const api = fakeGithub();
+        await report(api, 'Runner CI', 500);
+        const result = await report(api, 'Runner CI', 500);
+        assert.equal(result.created, false);
+    });
+
+    await t.test('new patch tracker', async () => {
+        const api = fakeGithub();
+        const result = await report(api, MAIN, 500);
+        assert.equal(result.created, true);
+        assert.equal(result.issue.title, 'Track runner patch-update failures');
+    });
+
+    await t.test('existing patch tracker update', async () => {
+        const api = fakeGithub();
+        await report(api, MAIN, 500);
+        const result = await report(api, RELEASE, 501);
+        assert.equal(result.created, false);
+        assert.equal(result.issue.number, 1);
+    });
+
+    await t.test('ignored event', async () => {
+        const api = fakeGithub();
+        const result = await report(api, MAIN, 500, { event: 'pull_request' });
+        assert.equal(result.created, false);
+    });
+});
+
 function issue(number, title, overrides = {}) {
     return { number, title, body: '', state: 'open', labels: ['bug'], ...overrides };
 }
