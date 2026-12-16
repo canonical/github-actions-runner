@@ -1,5 +1,19 @@
+diff --git a/src/Directory.Build.props b/src/Directory.Build.props
+index 5613d3c2..9c069b12 100644
+--- a/src/Directory.Build.props
++++ b/src/Directory.Build.props
+@@ -38,6 +38,9 @@
+   <PropertyGroup Condition="'$(BUILD_OS)' == 'Linux' AND ('$(PackageRuntime)' == 'linux-x64' OR '$(PackageRuntime)' == '')">
+     <DefineConstants>$(DefineConstants);X64</DefineConstants>
+   </PropertyGroup>
++  <PropertyGroup Condition="'$(BUILD_OS)' == 'Linux' AND '$(PackageRuntime)' == 'linux-arm'">
++    <DefineConstants>$(DefineConstants);ARM</DefineConstants>
++  </PropertyGroup>
+   <PropertyGroup Condition="'$(BUILD_OS)' == 'Linux' AND '$(PackageRuntime)' == 'linux-arm64'">
+     <DefineConstants>$(DefineConstants);ARM64</DefineConstants>
+   </PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
-index c385c5ef..6a83be46 100755
+index cfd0d82d..5c06fc16 100755
 --- a/src/Misc/externals.sh
 +++ b/src/Misc/externals.sh
 @@ -4,6 +4,9 @@ PRECACHE=$2
@@ -7,17 +21,19 @@ index c385c5ef..6a83be46 100755
  NODE_URL=https://nodejs.org/dist
  NODE_ALPINE_URL=https://github.com/actions/alpine_nodejs/releases/download
 +# node22 is only consumed by the linux-arm (armv7l) package; keep it declared here,
-+# away from the NODE20/NODE24 lines that upstream bumps every release.
++# away from the NODE24 line that upstream bumps every release.
 +NODE22_VERSION="22.23.4"
  # When you update Node versions you must also create a new release of alpine_nodejs at that updated version.
  # Follow the instructions here: https://github.com/actions/alpine_nodejs?tab=readme-ov-file#getting-started
- NODE20_VERSION="20.20.2"
-@@ -186,4 +189,5 @@ fi
- 
- if [[ "$PACKAGERUNTIME" == "linux-arm" ]]; then
-     acquireExternalTool "$NODE_URL/v${NODE20_VERSION}/node-v${NODE20_VERSION}-linux-armv7l.tar.gz" node20 fix_nested_dir
-+    acquireExternalTool "$NODE_URL/v${NODE22_VERSION}/node-v${NODE22_VERSION}-linux-armv7l.tar.gz" node22 fix_nested_dir
+ NODE24_VERSION="24.24.0"
+@@ -172,3 +175,7 @@ fi
+ if [[ "$PACKAGERUNTIME" == "linux-arm64" ]]; then
+     acquireExternalTool "$NODE_URL/v${NODE24_VERSION}/node-v${NODE24_VERSION}-linux-arm64.tar.gz" node24 fix_nested_dir
  fi
++# linux-arm (armv7l) has no node24 build upstream; this fork bundles node22 for it.
++if [[ "$PACKAGERUNTIME" == "linux-arm" ]]; then
++    acquireExternalTool "$NODE_URL/v${NODE22_VERSION}/node-v${NODE22_VERSION}-linux-armv7l.tar.gz" node22 fix_nested_dir
++fi
 diff --git a/src/Misc/layoutbin/runsvc.sh b/src/Misc/layoutbin/runsvc.sh
 index 35e44227..d11118f7 100755
 --- a/src/Misc/layoutbin/runsvc.sh
@@ -32,7 +48,7 @@ index 35e44227..d11118f7 100755
  # insert anything to setup env when running as a service
  # run the host process which keep the listener alive
 diff --git a/src/Misc/layoutbin/update.sh.template b/src/Misc/layoutbin/update.sh.template
-index 82ada18b..df4c7f89 100755
+index 175d9b0b..fe9f5aa8 100755
 --- a/src/Misc/layoutbin/update.sh.template
 +++ b/src/Misc/layoutbin/update.sh.template
 @@ -135,8 +135,8 @@ if [[ "$currentplatform" == 'darwin'  && $restartinteractiverunner -eq 0 ]]; the
@@ -47,52 +63,70 @@ index 82ada18b..df4c7f89 100755
          if [[ $? -ne 0 || -z "$path" ]] # Fallback if RunnerService.js was started with node20
          then
 diff --git a/src/Runner.Common/Constants.cs b/src/Runner.Common/Constants.cs
-index 4acf4943..97d3dd87 100644
+index 4d48cc36..922d8cfa 100644
 --- a/src/Runner.Common/Constants.cs
 +++ b/src/Runner.Common/Constants.cs
-@@ -197,6 +197,7 @@ namespace GitHub.Runner.Common
-                 // Node versions
-                 public static readonly string Node20 = "node20";
-                 public static readonly string Node24 = "node24";
+@@ -192,6 +192,28 @@ namespace GitHub.Runner.Common
+                 public static readonly string DebuggerTunnelFailure = "debugger_tunnel_failure";
+             }
+ 
++            // Node version constants. Upstream executes all JavaScript actions on node24;
++            // this fork additionally bundles node22 for the linux-arm (armv7l) package,
++            // since upstream Node.js no longer publishes armv7l builds for Node 24+.
++            public static class NodeMigration
++            {
++                // Node versions
++                public static readonly string Node24 = "node24";
 +                public static readonly string Node22 = "node22";
- 
-                 // Environment variables for controlling node version selection
-                 public static readonly string ForceNode24Variable = "FORCE_JAVASCRIPT_ACTIONS_TO_NODE24";
-@@ -211,6 +212,12 @@ namespace GitHub.Runner.Common
-                 public static readonly string DeprecateLinuxArm32Flag = "actions_runner_deprecate_linux_arm32";
-                 public static readonly string KillLinuxArm32Flag = "actions_runner_kill_linux_arm32";
- 
++
++                // Feature flags for Linux ARM32 deprecation
++                public static readonly string DeprecateLinuxArm32Flag = "actions_runner_deprecate_linux_arm32";
++                public static readonly string KillLinuxArm32Flag = "actions_runner_kill_linux_arm32";
++
 +                // Local, runner-process-only override (NOT server-controlled) allowing an operator
 +                // of a self-hosted ARM32 fleet to explicitly opt out of the service-driven ARM32
 +                // deprecation/kill switch above. Must be set in the runner's own process
 +                // environment; it has no effect on, and is not sent by, the Actions service.
 +                public static readonly string IgnoreArm32KillSwitchVariable = "RUNNER_IGNORE_ARM32_KILL_SWITCH";
 +
-                 // Blog post URL for Node 20 deprecation
-                 public static readonly string Node20DeprecationUrl = "https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/";
- 
++                public static readonly string LinuxArm32DeprecationMessage = "Linux ARM32 runners are deprecated and will no longer be supported. Please migrate to a supported platform.";
++            }
++
+             public static readonly string InternalTelemetryIssueDataKey = "_internal_telemetry";
+             public static readonly Guid TelemetryRecordId = new Guid("11111111-1111-1111-1111-111111111111");
+             public static readonly string WorkerCrash = "WORKER_CRASH";
 diff --git a/src/Runner.Common/Runner.Common.csproj b/src/Runner.Common/Runner.Common.csproj
-index 9c087c87..f6e576b2 100644
+index 2c1cb01a..75679544 100644
 --- a/src/Runner.Common/Runner.Common.csproj
 +++ b/src/Runner.Common/Runner.Common.csproj
-@@ -1,7 +1,7 @@
+@@ -1,9 +1,9 @@
  <Project Sdk="Microsoft.NET.Sdk">
  
    <PropertyGroup>
 -    <TargetFramework>net8.0</TargetFramework>
 +    <TargetFramework>net9.0</TargetFramework>
      <OutputType>Library</OutputType>
-     <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
+-    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
+     <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
+     <Version>$(Version)</Version>
 diff --git a/src/Runner.Common/Util/NodeUtil.cs b/src/Runner.Common/Util/NodeUtil.cs
-index 7b8055b9..584e654a 100644
+index e33de2e8..85d117a8 100644
 --- a/src/Runner.Common/Util/NodeUtil.cs
 +++ b/src/Runner.Common/Util/NodeUtil.cs
-@@ -39,6 +39,21 @@ namespace GitHub.Runner.Common.Util
-             {
-                 return forcedInternalNodeVersion;
-             }
-+
+@@ -1,4 +1,6 @@
+-﻿using System.Collections.ObjectModel;
++﻿using System;
++using System.Collections.ObjectModel;
++using GitHub.Runner.Sdk;
+ 
+ namespace GitHub.Runner.Common.Util
+ {
+@@ -8,7 +10,102 @@ namespace GitHub.Runner.Common.Util
+ 
+         public static string GetInternalNodeVersion()
+         {
 +            // Upstream Node.js no longer publishes armv7l (32-bit ARM) builds for Node 24+,
 +            // and this fork's Linux ARM32 externals bundle node22 instead of node24 (see
 +            // externals.sh and NodeUtil.CheckNodeVersionForLinuxArm32). Internal runner
@@ -107,13 +141,30 @@ index 7b8055b9..584e654a 100644
 +                return Constants.Runner.NodeMigration.Node22;
 +            }
 +
-             return _defaultNodeVersion;
+             return "node24";
          }
-         /// <summary>
-@@ -128,6 +143,19 @@ namespace GitHub.Runner.Common.Util
-                 return (preferredVersion, null);
-             }
- 
++
++        /// <summary>
++        /// Checks if Node24 is requested but running on ARM32 Linux, and determines if fallback is needed.
++        /// Also handles ARM32 deprecation and kill switch phases.
++        /// </summary>
++        /// <param name="preferredVersion">The preferred Node version</param>
++        /// <param name="deprecateArm32">Feature flag indicating ARM32 Linux is deprecated</param>
++        /// <param name="killArm32">Feature flag indicating ARM32 Linux should no longer work</param>
++        /// <returns>A tuple containing the adjusted node version and an optional warning message</returns>
++        public static (string nodeVersion, string warningMessage) CheckNodeVersionForLinuxArm32(
++            string preferredVersion,
++            bool deprecateArm32 = false,
++            bool killArm32 = false)
++        {
++            bool isArm32Linux = Constants.Runner.PlatformArchitecture.Equals(Constants.Architecture.Arm) &&
++                                Constants.Runner.Platform.Equals(Constants.OSPlatform.Linux);
++
++            if (!isArm32Linux)
++            {
++                return (preferredVersion, null);
++            }
++
 +            // This fork permanently opts out of the Actions service's ARM32 deprecation/kill
 +            // switch by default -- we maintain our own armhf fleet and continue supporting
 +            // it on node22 regardless of what the service announces (see legacy fallback
@@ -127,31 +178,33 @@ index 7b8055b9..584e654a 100644
 +                deprecateArm32 = false;
 +            }
 +
-             // ARM32 kill switch: runner should no longer work on this platform
-             if (killArm32)
-             {
-@@ -144,7 +172,7 @@ namespace GitHub.Runner.Common.Util
- 
-                 if (string.Equals(preferredVersion, Constants.Runner.NodeMigration.Node24, StringComparison.OrdinalIgnoreCase))
-                 {
--                    return (Constants.Runner.NodeMigration.Node20, deprecationWarning);
++            // ARM32 kill switch: runner should no longer work on this platform
++            if (killArm32)
++            {
++                return (null, "Linux ARM32 runners are no longer supported. Please migrate to a supported platform.");
++            }
++
++            // ARM32 deprecation warning: continue using node22 but warn about end of support
++            if (deprecateArm32)
++            {
++                string deprecationWarning = Constants.Runner.NodeMigration.LinuxArm32DeprecationMessage;
++
++                if (string.Equals(preferredVersion, Constants.Runner.NodeMigration.Node24, StringComparison.OrdinalIgnoreCase))
++                {
 +                    return (Constants.Runner.NodeMigration.Node22, deprecationWarning);
-                 }
- 
-                 return (preferredVersion, deprecationWarning);
-@@ -153,7 +181,7 @@ namespace GitHub.Runner.Common.Util
-             // Legacy behavior: fall back to node20 if node24 was requested on ARM32
-             if (string.Equals(preferredVersion, Constants.Runner.NodeMigration.Node24, StringComparison.OrdinalIgnoreCase))
-             {
--                return (Constants.Runner.NodeMigration.Node20, "Node 24 is not supported on Linux ARM32 platforms. Falling back to Node 20.");
++                }
++
++                return (preferredVersion, deprecationWarning);
++            }
++
++            // Node 24 has no armv7l build; fall back to node22 if node24 was requested on ARM32
++            if (string.Equals(preferredVersion, Constants.Runner.NodeMigration.Node24, StringComparison.OrdinalIgnoreCase))
++            {
 +                return (Constants.Runner.NodeMigration.Node22, "Node 24 is not supported on Linux ARM32 platforms. Falling back to Node 22.");
-             }
- 
-             return (preferredVersion, null);
-@@ -194,5 +222,24 @@ namespace GitHub.Runner.Common.Util
- 
-             return info;
-         }
++            }
++
++            return (preferredVersion, null);
++        }
 +
 +        /// <summary>
 +        /// Checks the runner process environment for the local ARM32 kill-switch override.
@@ -174,235 +227,307 @@ index 7b8055b9..584e654a 100644
      }
  }
 diff --git a/src/Runner.Listener/Runner.Listener.csproj b/src/Runner.Listener/Runner.Listener.csproj
-index b5325000..7244b10f 100644
+index cd83e9a9..00f56860 100644
 --- a/src/Runner.Listener/Runner.Listener.csproj
 +++ b/src/Runner.Listener/Runner.Listener.csproj
-@@ -1,7 +1,7 @@
+@@ -1,9 +1,9 @@
  <Project Sdk="Microsoft.NET.Sdk">
  
    <PropertyGroup>
 -    <TargetFramework>net8.0</TargetFramework>
 +    <TargetFramework>net9.0</TargetFramework>
      <OutputType>Exe</OutputType>
-     <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
+-    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
      <SelfContained>true</SelfContained>
+     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
+     <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.PluginHost/Runner.PluginHost.csproj b/src/Runner.PluginHost/Runner.PluginHost.csproj
-index 81a8d2e4..49272a23 100644
+index 51ee3ce4..49272a23 100644
 --- a/src/Runner.PluginHost/Runner.PluginHost.csproj
 +++ b/src/Runner.PluginHost/Runner.PluginHost.csproj
-@@ -1,7 +1,7 @@
+@@ -1,9 +1,9 @@
  ﻿<Project Sdk="Microsoft.NET.Sdk">
  
    <PropertyGroup>
 -    <TargetFramework>net8.0</TargetFramework>
 +    <TargetFramework>net9.0</TargetFramework>
      <OutputType>Exe</OutputType>
-     <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
+-    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
      <SelfContained>true</SelfContained>
+     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
+     <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Plugins/Runner.Plugins.csproj b/src/Runner.Plugins/Runner.Plugins.csproj
-index a786cf1c..60d7662b 100644
+index 1ddd57eb..60d7662b 100644
 --- a/src/Runner.Plugins/Runner.Plugins.csproj
 +++ b/src/Runner.Plugins/Runner.Plugins.csproj
-@@ -1,7 +1,7 @@
+@@ -1,9 +1,9 @@
  ﻿<Project Sdk="Microsoft.NET.Sdk">
  
    <PropertyGroup>
 -    <TargetFramework>net8.0</TargetFramework>
 +    <TargetFramework>net9.0</TargetFramework>
      <OutputType>Library</OutputType>
-     <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
+-    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
      <SelfContained>true</SelfContained>
+     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
+     <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Sdk/Runner.Sdk.csproj b/src/Runner.Sdk/Runner.Sdk.csproj
-index 3f58d586..63a30a3f 100644
+index 50bfca25..e34642ba 100644
 --- a/src/Runner.Sdk/Runner.Sdk.csproj
 +++ b/src/Runner.Sdk/Runner.Sdk.csproj
-@@ -1,7 +1,7 @@
+@@ -1,9 +1,9 @@
  ﻿<Project Sdk="Microsoft.NET.Sdk">
  
    <PropertyGroup>
 -    <TargetFramework>net8.0</TargetFramework>
 +    <TargetFramework>net9.0</TargetFramework>
      <OutputType>Library</OutputType>
-     <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
+-    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
      <SelfContained>true</SelfContained>
+     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
+     <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Worker/Handlers/HandlerFactory.cs b/src/Runner.Worker/Handlers/HandlerFactory.cs
-index 8044f091..d1f341ed 100644
+index 88818c5f..49c080fc 100644
 --- a/src/Runner.Worker/Handlers/HandlerFactory.cs
 +++ b/src/Runner.Worker/Handlers/HandlerFactory.cs
-@@ -33,6 +33,12 @@ namespace GitHub.Runner.Worker.Handlers
-                 string.Equals(finalNodeVersion, Constants.Runner.NodeMigration.Node20, StringComparison.OrdinalIgnoreCase);
-         }
+@@ -1,5 +1,6 @@
+ ﻿using System;
+ using System.Collections.Generic;
++using GitHub.Runner.Common.Util;
+ using Pipelines = GitHub.DistributedTask.Pipelines;
+ using GitHub.Runner.Common;
+ using GitHub.Runner.Sdk;
+@@ -56,7 +57,29 @@ namespace GitHub.Runner.Worker.Handlers
+                 var nodeData = data as NodeJSActionExecutionData;
  
-+        internal static bool ShouldTrackAsDeprecatedNode20(bool warnOnNode20, string finalNodeVersion)
-+        {
-+            return warnOnNode20 &&
-+                string.Equals(finalNodeVersion, Constants.Runner.NodeMigration.Node20, StringComparison.OrdinalIgnoreCase);
-+        }
+                 // Keep accepting legacy action manifests, but execute all JavaScript actions using node24.
+-                nodeData.NodeVersion = "node24";
++                // Exception: Linux ARM32 (armv7l) has no node24 build (see externals.sh) -- this fork
++                // bundles node22 for it and runs JavaScript actions on node22 instead. The
++                // service-driven ARM32 deprecation/kill switch only takes effect when the operator
++                // explicitly opts back in via RUNNER_IGNORE_ARM32_KILL_SWITCH=false (see
++                // NodeUtil.CheckNodeVersionForLinuxArm32).
++                bool deprecateArm32 = executionContext.Global.Variables?.GetBoolean(Constants.Runner.NodeMigration.DeprecateLinuxArm32Flag) ?? false;
++                bool killArm32 = executionContext.Global.Variables?.GetBoolean(Constants.Runner.NodeMigration.KillLinuxArm32Flag) ?? false;
++                var (finalNodeVersion, platformWarningMessage) = NodeUtil.CheckNodeVersionForLinuxArm32(
++                    Constants.Runner.NodeMigration.Node24, deprecateArm32, killArm32);
 +
-         public IHandler Create(
-             IExecutionContext executionContext,
-             Pipelines.ActionStepDefinitionReference action,
-@@ -80,6 +86,20 @@ namespace GitHub.Runner.Worker.Handlers
-                 string node20RemovalDate = executionContext.Global.Variables?.Get(Constants.Runner.NodeMigration.Node20RemovalDateVariable);
-                 string actionName = GetActionName(action);
- 
-+                // Local operator override: also short-circuit here, not just inside
-+                // NodeUtil.CheckNodeVersionForLinuxArm32, since deprecateArm32 is reused below
-+                // for ShouldTrackAsArm32Node20() deprecation-annotation tracking independently
-+                // of that call's return value. Gated to ARM32 Linux only (matching NodeUtil's
-+                // own gate) since the override defaults to enabled -- without this gate it
-+                // would also suppress deprecation tracking on every other architecture.
-+                bool isArm32Linux = Constants.Runner.PlatformArchitecture.Equals(Constants.Architecture.Arm) &&
-+                                    Constants.Runner.Platform.Equals(Constants.OSPlatform.Linux);
-+                if (isArm32Linux && NodeUtil.IsArm32KillSwitchOverrideEnabled())
++                // ARM32 kill switch: fail the step
++                if (finalNodeVersion == null)
 +                {
-+                    deprecateArm32 = false;
-+                    killArm32 = false;
++                    executionContext.Error(platformWarningMessage);
++                    throw new InvalidOperationException(platformWarningMessage);
 +                }
 +
-                 // Check if node20 was explicitly specified in the action
-                 // We don't modify if node24 was explicitly specified
-                 if (string.Equals(nodeData.NodeVersion, Constants.Runner.NodeMigration.Node20, StringComparison.InvariantCultureIgnoreCase))
-@@ -122,7 +142,7 @@ namespace GitHub.Runner.Worker.Handlers
-                             // Action is on node20 because ARM32 can't run node24
-                             executionContext.Global.Arm32Node20Actions?.Add(actionName);
-                         }
--                        else if (warnOnNode20)
-+                        else if (ShouldTrackAsDeprecatedNode20(warnOnNode20, finalNodeVersion))
-                         {
-                             // Action is still running on node20 (general case)
-                             executionContext.Global.DeprecatedNode20Actions?.Add(actionName);
++                nodeData.NodeVersion = finalNodeVersion;
++
++                if (!string.IsNullOrEmpty(platformWarningMessage))
++                {
++                    executionContext.Warning(platformWarningMessage);
++                }
+ 
+                 (handler as INodeScriptActionHandler).Data = nodeData;
+             }
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index 6a7f36ef..511aa2f5 100644
+index c6f4f3ff..124ce602 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
-@@ -1,7 +1,7 @@
+@@ -1,9 +1,9 @@
  <Project Sdk="Microsoft.NET.Sdk">
  
    <PropertyGroup>
 -    <TargetFramework>net8.0</TargetFramework>
 +    <TargetFramework>net9.0</TargetFramework>
      <OutputType>Exe</OutputType>
-     <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
+-    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
      <SelfContained>true</SelfContained>
+     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
+     <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Sdk/Sdk.csproj b/src/Sdk/Sdk.csproj
-index 45c8f8f1..af30eb04 100644
+index 46e21298..235ecbc1 100644
 --- a/src/Sdk/Sdk.csproj
 +++ b/src/Sdk/Sdk.csproj
-@@ -1,7 +1,7 @@
+@@ -1,9 +1,9 @@
  <Project Sdk="Microsoft.NET.Sdk">
  
      <PropertyGroup>
 -        <TargetFramework>net8.0</TargetFramework>
 +        <TargetFramework>net9.0</TargetFramework>
          <OutputType>Library</OutputType>
-         <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
+-        <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
++        <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
          <!-- <SelfContained>true</SelfContained> -->
+         <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
+         <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
+diff --git a/src/Test/L0/ConstantGenerationL0.cs b/src/Test/L0/ConstantGenerationL0.cs
+index e4dda744..4ff2dbb3 100644
+--- a/src/Test/L0/ConstantGenerationL0.cs
++++ b/src/Test/L0/ConstantGenerationL0.cs
+@@ -18,6 +18,7 @@ namespace GitHub.Runner.Common.Tests
+                 "win-x86",
+                 "win-arm64",
+                 "linux-x64",
++                "linux-arm",
+                 "linux-arm64",
+                 "osx-x64",
+                 "osx-arm64"
+diff --git a/src/Test/L0/ProcessExtensionL0.cs b/src/Test/L0/ProcessExtensionL0.cs
+index a9e4734a..d7c9cd20 100644
+--- a/src/Test/L0/ProcessExtensionL0.cs
++++ b/src/Test/L0/ProcessExtensionL0.cs
+@@ -5,6 +5,7 @@ using System.IO;
+ using System.Threading;
+ using System.Threading.Tasks;
+ using System.Linq;
++using GitHub.Runner.Common.Util;
+ using Xunit;
+ 
+ namespace GitHub.Runner.Common.Tests
+@@ -29,7 +30,7 @@ namespace GitHub.Runner.Common.Tests
+ #if OS_WINDOWS
+                     string node = Path.Combine(TestUtil.GetSrcPath(), @"..\_layout\externals\node24\bin\node");
+ #else
+-                    string node = Path.Combine(TestUtil.GetSrcPath(), @"../_layout/externals/node24/bin/node");
++                    string node = Path.Combine(TestUtil.GetSrcPath(), "..", "_layout", "externals", NodeUtil.GetInternalNodeVersion(), "bin", "node");
+                     hc.EnqueueInstance<IProcessInvoker>(new ProcessInvokerWrapper());
+ #endif
+                     var startInfo = new ProcessStartInfo(node, "-e \"setTimeout(function(){{}}, 15 * 1000);\"");
 diff --git a/src/Test/L0/Util/NodeUtilL0.cs b/src/Test/L0/Util/NodeUtilL0.cs
-index 0a493c73..15a48afd 100644
+index 5e52cf98..be2b515d 100644
 --- a/src/Test/L0/Util/NodeUtilL0.cs
 +++ b/src/Test/L0/Util/NodeUtilL0.cs
-@@ -11,10 +11,19 @@ namespace GitHub.Runner.Common.Tests.Util
-         [Theory]
-         [Trait("Level", "L0")]
-         [Trait("Category", "Common")]
-+#if ARM
-+        // Linux ARM32 bundles node22 (not node24) since upstream Node.js no longer ships
-+        // armv7l builds for Node 24+; GetInternalNodeVersion must default accordingly.
-+        [InlineData(null, "node22")]
-+        [InlineData("node24", "node24")] // Explicit operator override still wins
-+        [InlineData("node20", "node20")]
-+        [InlineData("node16", "node22")] // Unsupported versions fall back to the platform default
-+#else
-         [InlineData(null, "node24")]
-         [InlineData("node24", "node24")]
-         [InlineData("node20", "node20")]
-         [InlineData("node16", "node24")] // Unsupported versions are ignored
-+#endif
-         public void TestInternalNodeVersion(string forcedVersion, string expectedVersion)
+@@ -1,4 +1,5 @@
+ ﻿using System;
++using System.Runtime.InteropServices;
+ using GitHub.Runner.Common.Util;
+ using Xunit;
+ 
+@@ -14,7 +15,7 @@ namespace GitHub.Runner.Common.Tests.Util
+         [InlineData("node20")]
+         [InlineData("node16")]
+         [InlineData("invalid")]
+-        public void InternalNodeVersionIsAlwaysNode24(string forcedVersion)
++        public void InternalNodeVersion(string forcedVersion)
          {
-             try
+             const string variable = "ACTIONS_RUNNER_FORCED_INTERNAL_NODE_VERSION";
+             var originalValue = Environment.GetEnvironmentVariable(variable);
+@@ -22,7 +23,11 @@ namespace GitHub.Runner.Common.Tests.Util
+             {
+                 Environment.SetEnvironmentVariable(variable, forcedVersion);
+ 
+-                Assert.Equal("node24", NodeUtil.GetInternalNodeVersion());
++                // Linux ARM32 bundles node22 (not node24) since upstream Node.js no longer ships
++                // armv7l builds for Node 24+; GetInternalNodeVersion must default accordingly.
++                bool isArm32Linux = RuntimeInformation.ProcessArchitecture == Architecture.Arm &&
++                                    RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
++                Assert.Equal(isArm32Linux ? "node22" : "node24", NodeUtil.GetInternalNodeVersion());
+             }
+             finally
+             {
 diff --git a/src/Test/L0/Worker/HandlerFactoryL0.cs b/src/Test/L0/Worker/HandlerFactoryL0.cs
-index e8ecdef3..e7e37048 100644
+index 001503a0..36f7027e 100644
 --- a/src/Test/L0/Worker/HandlerFactoryL0.cs
 +++ b/src/Test/L0/Worker/HandlerFactoryL0.cs
-@@ -625,6 +625,88 @@ namespace GitHub.Runner.Common.Tests.Worker
+@@ -1,6 +1,7 @@
+ ﻿using System;
+ using System.Collections.Generic;
+ using System.Runtime.CompilerServices;
++using System.Runtime.InteropServices;
+ using Moq;
+ using Xunit;
+ using GitHub.Runner.Worker;
+@@ -87,16 +88,22 @@ namespace GitHub.Runner.Common.Tests.Worker
+                         _ec.Object, action, stepHost, data, inputs, environment,
+                         runtimeVariables, "action-directory", new List<JobExtensionRunner>()) as INodeScriptActionHandler;
+ 
++                    // Linux ARM32 has no node24 build; this fork runs JavaScript actions on node22
++                    // there and warns once about the fallback.
++                    bool isArm32Linux = RuntimeInformation.ProcessArchitecture == Architecture.Arm &&
++                                        RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
++
+                     Assert.NotNull(handler);
+                     Assert.Same(data, handler.Data);
+-                    Assert.Equal("node24", handler.Data.NodeVersion);
++                    Assert.Equal(isArm32Linux ? "node22" : "node24", handler.Data.NodeVersion);
+                     Assert.Same(action, handler.Action);
+                     Assert.Same(stepHost, handler.StepHost);
+                     Assert.Same(environment, handler.Environment);
+                     Assert.Same(inputs, handler.Inputs);
+                     Assert.Same(runtimeVariables, handler.RuntimeVariables);
+                     Assert.Equal("action-directory", handler.ActionDirectory);
+-                    _ec.Verify(x => x.AddIssue(It.IsAny<Issue>(), It.IsAny<ExecutionContextLogOptions>()), Times.Never);
++                    _ec.Verify(x => x.AddIssue(It.Is<Issue>(i => i.Type == IssueType.Warning), It.IsAny<ExecutionContextLogOptions>()), isArm32Linux ? Times.Once() : Times.Never());
++                    _ec.Verify(x => x.AddIssue(It.Is<Issue>(i => i.Type != IssueType.Warning), It.IsAny<ExecutionContextLogOptions>()), Times.Never);
+                     _ec.Verify(x => x.Write(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+                 }
+             }
+@@ -106,5 +113,71 @@ namespace GitHub.Runner.Common.Tests.Worker
+                 Environment.SetEnvironmentVariable(forceNode24, originalForce);
              }
          }
- 
++
 +        [Fact]
 +        [Trait("Level", "L0")]
 +        [Trait("Category", "Worker")]
-+        public void ExplicitNode24Action_DeprecateAndKillArm32Flags_IgnoredWhenLocalOverrideEnabled()
++        public void Arm32KillSwitchIgnoredWhenLocalOverrideEnabled()
 +        {
-+            // Regression test: verifies the RUNNER_IGNORE_ARM32_KILL_SWITCH override not only
-+            // prevents the kill switch from failing the step, but also suppresses the separate
-+            // Arm32Node20Actions tracking in HandlerFactory.Create -- otherwise FinalizeJob would
-+            // still emit a stale "Linux ARM32 runners are deprecated" annotation even though the
-+            // operator explicitly opted out.
++            // Regression test: on Linux ARM32 the RUNNER_IGNORE_ARM32_KILL_SWITCH override
++            // (enabled by default) must keep the service-driven ARM32 deprecation/kill switch
++            // from failing the step; the action falls back to node22 because node24 has no
++            // armv7l build (see externals.sh).
 +            string overrideVariable = Constants.Runner.NodeMigration.IgnoreArm32KillSwitchVariable;
 +            string originalValue = Environment.GetEnvironmentVariable(overrideVariable);
 +
 +            try
 +            {
-+                Environment.SetEnvironmentVariable(overrideVariable, "true");
++                // Simulate a fresh runner process where the operator hasn't set the override
++                // variable at all -- it should still default to enabled.
++                Environment.SetEnvironmentVariable(overrideVariable, null);
 +
 +                using (TestHostContext hc = CreateTestContext())
 +                {
-+                    // Arrange.
-+                    var hf = new HandlerFactory();
-+                    hf.Initialize(hc);
++                    var factory = new HandlerFactory();
++                    factory.Initialize(hc);
 +
 +                    var variables = new Dictionary<string, VariableValue>
 +                    {
 +                        { Constants.Runner.NodeMigration.DeprecateLinuxArm32Flag, new VariableValue("true") },
 +                        { Constants.Runner.NodeMigration.KillLinuxArm32Flag, new VariableValue("true") }
 +                    };
-+                    Variables serverVariables = new(hc, variables);
-+                    var arm32Actions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-+
 +                    _ec.Setup(x => x.Global).Returns(new GlobalContext()
 +                    {
-+                        Variables = serverVariables,
-+                        EnvironmentVariables = new Dictionary<string, string>(),
-+                        Arm32Node20Actions = arm32Actions
++                        Variables = new Variables(hc, variables),
++                        EnvironmentVariables = new Dictionary<string, string>()
 +                    });
 +
-+                    var actionRef = new RepositoryPathReference
-+                    {
-+                        Name = "actions/checkout",
-+                        Ref = "v5"
-+                    };
-+
-+                    // Act - action explicitly declares node24
-+                    var data = new NodeJSActionExecutionData();
-+                    data.NodeVersion = "node24";
-+                    var handler = hf.Create(
++                    var data = new NodeJSActionExecutionData { NodeVersion = "node24" };
++                    var handler = factory.Create(
 +                        _ec.Object,
-+                        actionRef,
++                        new RepositoryPathReference { Name = "actions/checkout", Ref = "v5" },
 +                        new Mock<IStepHost>().Object,
 +                        data,
 +                        new Dictionary<string, string>(),
 +                        new Dictionary<string, string>(),
 +                        new Variables(hc, new Dictionary<string, VariableValue>()),
 +                        "",
-+                        new List<JobExtensionRunner>()
-+                    ) as INodeScriptActionHandler;
++                        new List<JobExtensionRunner>()) as INodeScriptActionHandler;
 +
-+                    bool isArm32Linux = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm &&
-+                                       System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux);
++                    bool isArm32Linux = RuntimeInformation.ProcessArchitecture == Architecture.Arm &&
++                                        RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
 +
 +                    if (isArm32Linux)
 +                    {
-+                        // Kill switch bypassed: falls back to node22 (legacy target, node20
-+                        // is EOL), and is NOT tracked as a deprecated ARM32 action.
++                        // Kill switch bypassed: falls back to node22 (node24 has no armv7l build)
 +                        Assert.Equal("node22", handler.Data.NodeVersion);
-+                        Assert.Empty(arm32Actions);
 +                    }
 +                    else
 +                    {
 +                        Assert.Equal("node24", handler.Data.NodeVersion);
-+                        Assert.Empty(arm32Actions);
 +                    }
 +                }
 +            }
@@ -411,58 +536,30 @@ index e8ecdef3..e7e37048 100644
 +                Environment.SetEnvironmentVariable(overrideVariable, originalValue);
 +            }
 +        }
-+
-         [Fact]
-         [Trait("Level", "L0")]
-         [Trait("Category", "Worker")]
-@@ -869,5 +951,27 @@ namespace GitHub.Runner.Common.Tests.Worker
- 
-             Assert.Equal(expected, actual);
-         }
-+
-+        [Theory]
-+        [Trait("Level", "L0")]
-+        [Trait("Category", "Worker")]
-+        [InlineData(true, "node20", true)]
-+        [InlineData(true, "node22", false)]
-+        [InlineData(true, "node24", false)]
-+        [InlineData(false, "node20", false)]
-+        public void ShouldTrackAsDeprecatedNode20_OnlyTracksNode20(
-+            bool warnOnNode20,
-+            string finalNodeVersion,
-+            bool expected)
-+        {
-+            // On Linux ARM32, node24-targeted actions resolve to node22 (not node20).
-+            // The deprecated-node20 annotation must only apply to actions actually
-+            // running on node20, otherwise node22-executed actions are mislabeled.
-+            bool actual = HandlerFactory.ShouldTrackAsDeprecatedNode20(
-+                warnOnNode20,
-+                finalNodeVersion);
-+
-+            Assert.Equal(expected, actual);
-+        }
      }
  }
 diff --git a/src/Test/L0/Worker/StepHostNodeVersionL0.cs b/src/Test/L0/Worker/StepHostNodeVersionL0.cs
-index 1c626c5d..0e623335 100644
+index 7ae75f52..9d8895a0 100644
 --- a/src/Test/L0/Worker/StepHostNodeVersionL0.cs
 +++ b/src/Test/L0/Worker/StepHostNodeVersionL0.cs
-@@ -7,15 +7,28 @@ using Xunit;
+@@ -1,13 +1,32 @@
+ ﻿using GitHub.Runner.Worker;
+ using GitHub.Runner.Worker.Handlers;
+ using Moq;
++using System;
++using System.Runtime.InteropServices;
+ using System.Threading.Tasks;
+ using Xunit;
  
  namespace GitHub.Runner.Common.Tests.Worker
  {
 -    public sealed class StepHostNodeVersionL0
 +    public sealed class StepHostNodeVersionL0 : IDisposable
      {
-         private Mock<IExecutionContext> _ec;
-         private DefaultStepHost _defaultStepHost;
 +        private readonly string _originalKillSwitchOverride;
- 
-         public StepHostNodeVersionL0()
-         {
-             _ec = new Mock<IExecutionContext>();
-             _defaultStepHost = new DefaultStepHost();
 +
++        public StepHostNodeVersionL0()
++        {
 +            // The ARM32 kill-switch override defaults to enabled (see
 +            // NodeUtil.IsArm32KillSwitchOverrideEnabled). Explicitly disable it here so tests
 +            // below that pass deprecateArm32/killArm32 directly continue to exercise the
@@ -474,50 +571,14 @@ index 1c626c5d..0e623335 100644
 +        public void Dispose()
 +        {
 +            Environment.SetEnvironmentVariable(Constants.Runner.NodeMigration.IgnoreArm32KillSwitchVariable, _originalKillSwitchOverride);
-         }
- 
++        }
++
          [Fact]
-@@ -34,8 +47,8 @@ namespace GitHub.Runner.Common.Tests.Worker
- 
-             if (isArm32 && isLinux)
-             {
--                // Should downgrade to node20 on ARM32 Linux
--                Assert.Equal("node20", nodeVersion);
-+                // Should use node22 on ARM32 Linux (node24 is unavailable)
-+                Assert.Equal("node22", nodeVersion);
-                 Assert.NotNull(warningMessage);
-                 Assert.Contains("Node 24 is not supported on Linux ARM32 platforms", warningMessage);
-             }
-@@ -74,7 +87,7 @@ namespace GitHub.Runner.Common.Tests.Worker
- 
-             if (isArm32 && isLinux)
-             {
--                Assert.Equal("node20", nodeVersion);
-+                Assert.Equal("node22", nodeVersion);
-                 Assert.NotNull(warningMessage);
-                 Assert.Contains("deprecated", warningMessage);
-                 Assert.Contains("no longer be supported", warningMessage);
-@@ -178,7 +191,7 @@ namespace GitHub.Runner.Common.Tests.Worker
- 
-             if (isArm32 && isLinux)
-             {
--                Assert.Equal("node20", nodeVersion);
-+                Assert.Equal("node22", nodeVersion);
-                 Assert.NotNull(warningMessage);
-                 Assert.Contains(customDate, warningMessage);
-                 Assert.DoesNotContain(Constants.Runner.NodeMigration.Node20RemovalDate, warningMessage);
-@@ -205,7 +218,7 @@ namespace GitHub.Runner.Common.Tests.Worker
- 
-             if (isArm32 && isLinux)
-             {
--                Assert.Equal("node20", nodeVersion);
-+                Assert.Equal("node22", nodeVersion);
-                 Assert.NotNull(warningMessage);
-                 Assert.Contains(Constants.Runner.NodeMigration.Node20RemovalDate, warningMessage);
-             }
-@@ -215,5 +228,98 @@ namespace GitHub.Runner.Common.Tests.Worker
-                 Assert.Null(warningMessage);
-             }
+         [Trait("Level", "L0")]
+         [Trait("Category", "Worker")]
+@@ -19,5 +38,98 @@ namespace GitHub.Runner.Common.Tests.Worker
+             Assert.Equal("node24", await stepHost.DetermineNodeRuntimeVersion(executionContext.Object, "node24"));
+             executionContext.VerifyNoOtherCalls();
          }
 +
 +        [Fact]
@@ -540,7 +601,7 @@ index 1c626c5d..0e623335 100644
 +
 +            if (isArm32 && isLinux)
 +            {
-+                // Kill switch bypassed by default: falls back to node22 (node24->node20 target is EOL)
++                // Kill switch bypassed by default: falls back to node22 (node24 has no armv7l build)
 +                Assert.Equal("node22", nodeVersion);
 +                Assert.NotNull(warningMessage);
 +                Assert.Contains("Node 24 is not supported on Linux ARM32 platforms", warningMessage);
@@ -570,7 +631,7 @@ index 1c626c5d..0e623335 100644
 +
 +            if (isArm32 && isLinux)
 +            {
-+                // No deprecation warning by default; still falls back to node22 (legacy target)
++                // No deprecation warning by default; still falls back to node22 (node24 has no armv7l build)
 +                Assert.Equal("node22", nodeVersion);
 +                Assert.NotNull(warningMessage);
 +                Assert.DoesNotContain("deprecated", warningMessage);
@@ -615,39 +676,71 @@ index 1c626c5d..0e623335 100644
      }
  }
 diff --git a/src/Test/Test.csproj b/src/Test/Test.csproj
-index 843071c8..1cd9aa28 100644
+index 8b9f28b5..f9057160 100644
 --- a/src/Test/Test.csproj
 +++ b/src/Test/Test.csproj
-@@ -1,6 +1,6 @@
+@@ -1,7 +1,7 @@
  <Project Sdk="Microsoft.NET.Sdk">
      <PropertyGroup>
 -        <TargetFramework>net8.0</TargetFramework>
+-        <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
 +        <TargetFramework>net9.0</TargetFramework>
-         <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
++        <RuntimeIdentifiers>win-x64;win-x86;linux-x64;linux-arm64;linux-arm;osx-x64;osx-arm64;win-arm64</RuntimeIdentifiers>
          <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
          <NoWarn>NU1701;NU1603;NU1603;xUnit2013;SYSLIB0050;SYSLIB0051</NoWarn>
+     </PropertyGroup>
 diff --git a/src/dev.sh b/src/dev.sh
-index e4e8d10d..e12b1f2c 100755
+index 6eb6df20..e12b1f2c 100755
 --- a/src/dev.sh
 +++ b/src/dev.sh
 @@ -17,7 +17,7 @@ LAYOUT_DIR="$SCRIPT_DIR/../_layout"
  DOWNLOAD_DIR="$SCRIPT_DIR/../_downloads/netcore2x"
  PACKAGE_DIR="$SCRIPT_DIR/../_package"
  DOTNETSDK_ROOT="$SCRIPT_DIR/../_dotnetsdk"
--DOTNETSDK_VERSION="8.0.427"
+-DOTNETSDK_VERSION="8.0.428"
 +DOTNETSDK_VERSION="9.0.318"
  DOTNETSDK_INSTALLDIR="$DOTNETSDK_ROOT/$DOTNETSDK_VERSION"
  RUNNER_VERSION=$(cat runnerversion)
  
+@@ -52,10 +52,7 @@ elif [[ "$CURRENT_PLATFORM" == 'linux' ]]; then
+     if command -v uname > /dev/null; then
+         CPU_NAME=$(uname -m)
+         case $CPU_NAME in
+-            armv7l)
+-                echo "Failed: Linux ARM32 runners are no longer supported." >&2
+-                exit 1
+-                ;;
++            armv7l) RUNTIME_ID="linux-arm";;
+             aarch64) RUNTIME_ID="linux-arm64";;
+         esac
+     fi
+@@ -75,7 +72,7 @@ fi
+ 
+ # Make sure current platform support publish the dotnet runtime
+ # Windows can publish win-x86/x64/arm64
+-# Linux can publish linux-x64/arm64
++# Linux can publish linux-x64/arm/arm64
+ # OSX can publish osx-x64/arm64
+ if [[ "$CURRENT_PLATFORM" == 'windows' ]]; then
+     if [[ ("$RUNTIME_ID" != 'win-x86') && ("$RUNTIME_ID" != 'win-x64') && ("$RUNTIME_ID" != 'win-arm64') ]]; then
+@@ -83,7 +80,7 @@ if [[ "$CURRENT_PLATFORM" == 'windows' ]]; then
+         exit 1
+     fi
+ elif [[ "$CURRENT_PLATFORM" == 'linux' ]]; then
+-    if [[ ("$RUNTIME_ID" != 'linux-x64') && ("$RUNTIME_ID" != 'linux-x86') && ("$RUNTIME_ID" != 'linux-arm64') ]]; then
++    if [[ ("$RUNTIME_ID" != 'linux-x64') && ("$RUNTIME_ID" != 'linux-x86') && ("$RUNTIME_ID" != 'linux-arm64') && ("$RUNTIME_ID" != 'linux-arm') ]]; then
+        echo "Failed: Can't build $RUNTIME_ID package $CURRENT_PLATFORM" >&2
+        exit 1
+     fi
 diff --git a/src/global.json b/src/global.json
-index 63e95af8..70cfe5c2 100644
+index 67f951ec..70cfe5c2 100644
 --- a/src/global.json
 +++ b/src/global.json
 @@ -1,5 +1,5 @@
  {
    "sdk": {
--    "version": "8.0.427"
+-    "version": "8.0.428"
 +    "version": "9.0.318"
    }
  }
-# From upstream release: v2.338.2
+# From upstream release: v2.339.0
