@@ -28,3 +28,6 @@ TestLogs
 .DS_Store
 .mono
 **/*.DotSettings.user
+
+# local upstream actions/runner checkout used by patch-sync workflows
+upstream-runner/
