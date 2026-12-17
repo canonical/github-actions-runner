@@ -14,7 +14,7 @@ index 5613d3c2..726735c1 100644
    <!-- Set TRACE/DEBUG vars -->
    <PropertyGroup>
 diff --git a/src/Misc/externals.sh b/src/Misc/externals.sh
-index cfd0d82d..799b0c50 100755
+index cfd0d82d..e2f5abe5 100755
 --- a/src/Misc/externals.sh
 +++ b/src/Misc/externals.sh
 @@ -4,6 +4,7 @@ PRECACHE=$2
@@ -200,7 +200,7 @@ index 3727eb5f..4fe5f372 100644
      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
      <NoWarn>NU1701;NU1603;SYSLIB0050;SYSLIB0051</NoWarn>
 diff --git a/src/Runner.Worker/Runner.Worker.csproj b/src/Runner.Worker/Runner.Worker.csproj
-index fda6354b..d81bda18 100644
+index b5c4ab58..d83a5a2b 100644
 --- a/src/Runner.Worker/Runner.Worker.csproj
 +++ b/src/Runner.Worker/Runner.Worker.csproj
 @@ -1,9 +1,11 @@
@@ -393,4 +393,4 @@ index 67f951ec..7b920b03 100644
 +    "rollForward": "major"
    }
  }
-# From upstream commit: b48fb9722f7a73c5ccdc6701d795c34c4158d81f
+# From upstream commit: 55f52e57985ab40b2bce0e5747564787525abaae
